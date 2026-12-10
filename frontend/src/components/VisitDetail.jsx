@@ -8,7 +8,7 @@ import Rating from './Rating.jsx'
 import StudyChips from './StudyChips.jsx'
 
 // Your own visit (with Edit/Delete), or someone's shared visit from the feed (read-only).
-// social = { liked, saved, onLike, onSave } for feed posts
+// social = { liked, saved, onLike, onSave } for feed posts; { own: true } for your own, which are view only
 export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }) {
   const [confirming, setConfirming] = useState(false)
   const editable = Boolean(onEdit)
@@ -74,19 +74,23 @@ export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }
           {visit.studySpot && !visit.seating && <span className="study-tag">Work session</span>}
         </div>
 
-        {social && (
+        {social && (!social.own || visit.likes > 0) && (
           <footer className="dialog-actions social-actions">
             {visit.likes > 0 && (
               <span className="muted like-count">
                 {visit.likes} {visit.likes === 1 ? 'person' : 'people'} liked this
               </span>
             )}
-            <button className={`btn btn-outline${social.liked ? ' on' : ''}`} aria-pressed={social.liked} onClick={social.onLike}>
-              <HeartIcon filled={social.liked} />{social.liked ? 'Liked' : 'Like'}
-            </button>
-            <button className={`btn btn-outline${social.saved ? ' on' : ''}`} aria-pressed={social.saved} onClick={social.onSave}>
-              <BookmarkIcon filled={social.saved} />{social.saved ? 'Saved' : 'Want to go'}
-            </button>
+            {!social.own && (
+              <>
+                <button className={`btn btn-outline${social.liked ? ' on' : ''}`} aria-pressed={social.liked} onClick={social.onLike}>
+                  <HeartIcon filled={social.liked} />{social.liked ? 'Liked' : 'Like'}
+                </button>
+                <button className={`btn btn-outline${social.saved ? ' on' : ''}`} aria-pressed={social.saved} onClick={social.onSave}>
+                  <BookmarkIcon filled={social.saved} />{social.saved ? 'Saved' : 'Want to go'}
+                </button>
+              </>
+            )}
           </footer>
         )}
 

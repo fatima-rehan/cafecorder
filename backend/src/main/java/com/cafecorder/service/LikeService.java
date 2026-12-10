@@ -1,5 +1,6 @@
 package com.cafecorder.service;
 
+import com.cafecorder.exception.OwnPostException;
 import com.cafecorder.exception.VisitNotFoundException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -27,14 +28,20 @@ public class LikeService {
         return jdbc.queryForList("select visit_id from visit_likes where user_id = ?", Long.class, userId);
     }
 
-    // only shared visits can be liked; a private one looks missing, same as in the logbook
+    // only other people's shared visits can be liked; a private one looks missing, same as in the logbook
     public void like(Long userId, Long visitId) {
         int added = jdbc.update("""
                 insert into visit_likes (user_id, visit_id)
-                select ?, id from cafe_visits where id = ? and shared = true
-                on conflict do nothing""", userId, visitId);
-        if (added == 0 && !isShared(visitId)) {
+                select ?, id from cafe_visits where id = ? and shared = true and user_id <> ?
+                on conflict do nothing""", userId, visitId, userId);
+        if (added > 0) {
+            return;
+        }
+        if (!isShared(visitId)) {
             throw new VisitNotFoundException(visitId);
+        }
+        if (userId.equals(ownerOf(visitId))) {
+            throw new OwnPostException("You can't like your own post");
         }
     }
 
@@ -66,5 +73,10 @@ public class LikeService {
         Boolean shared = jdbc.query("select shared from cafe_visits where id = ?",
                 rs -> rs.next() ? rs.getBoolean(1) : null, visitId);
         return Boolean.TRUE.equals(shared);
+    }
+
+    private Long ownerOf(Long visitId) {
+        return jdbc.query("select user_id from cafe_visits where id = ?",
+                rs -> rs.next() ? rs.getLong(1) : null, visitId);
     }
 }

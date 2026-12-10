@@ -122,10 +122,13 @@ export default function Explore({ signedIn, onSignUp }) {
   // what you've liked and saved, for filled hearts and "✓ Want to go"
   const [liked, setLiked] = useState(() => new Set())
   const [saved, setSaved] = useState([])
+  // your own posts can be viewed but not liked or saved
+  const [own, setOwn] = useState(() => new Set())
   useEffect(() => {
     if (!signedIn) return
     api.likes.mine().then((ids) => setLiked(new Set(ids))).catch(() => {})
     api.saved.list().then(setSaved).catch(() => {})
+    api.visits.ids().then((ids) => setOwn(new Set(ids))).catch(() => {})
   }, [signedIn])
   const savedEntry = (cafe) => saved.find((s) => cafeKey(s) === cafeKey(cafe))
 
@@ -154,14 +157,15 @@ export default function Explore({ signedIn, onSignUp }) {
     }
   }
 
-  // a top cafe counts as liked if you liked any of its posts. Liking it likes the best-rated post;
-  // unliking takes back every like you gave its posts.
+  // a top cafe counts as liked if you liked any of its posts. Liking it likes the best-rated post that
+  // isn't yours; unliking takes back every like you gave its posts. Only your posts = view only.
   const postsOf = (c) => c.visitIds ?? [c.visitId]
+  const othersPost = (c) => postsOf(c).find((id) => !own.has(id))
   const likedCafe = (c) => postsOf(c).some((id) => liked.has(id))
   function toggleCafeLike(c) {
     if (!signedIn) return onSignUp()
     const mine = postsOf(c).filter((id) => liked.has(id))
-    if (mine.length === 0) return toggleLike({ id: c.visitId })
+    if (mine.length === 0) return toggleLike({ id: othersPost(c) })
     return Promise.all(mine.map((id) => toggleLike({ id })))
   }
 
@@ -272,7 +276,21 @@ export default function Explore({ signedIn, onSignUp }) {
                     </span>
                   </div>
                 </div>
-                {c.visitId != null && (
+                {c.visitId != null && othersPost(c) == null && (c.likes > 0 || c.saves > 0) && (
+                  <div className="leader-actions">
+                    {c.likes > 0 && (
+                      <span className="icon-toggle static" title={`${c.likes} ${c.likes === 1 ? 'person' : 'people'} liked this`}>
+                        <HeartIcon /><span className="icon-count">{c.likes}</span>
+                      </span>
+                    )}
+                    {c.saves > 0 && (
+                      <span className="icon-toggle static" title={`${c.saves} ${c.saves === 1 ? 'person' : 'people'} saved this`}>
+                        <BookmarkIcon /><span className="icon-count">{c.saves}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+                {c.visitId != null && othersPost(c) != null && (
                   <div className="leader-actions" onClick={(e) => e.stopPropagation()}>
                     <button
                       className={`icon-toggle${likedCafe(c) ? ' on' : ''}`}
@@ -289,7 +307,7 @@ export default function Explore({ signedIn, onSignUp }) {
                       aria-pressed={Boolean(savedEntry(c))}
                       aria-label={`Save ${c.name} to Want to go`}
                       title={savedEntry(c) ? 'On your Want to go list' : 'Save to Want to go'}
-                      onClick={() => toggleSave(c.visitId, c)}
+                      onClick={() => toggleSave(othersPost(c), c)}
                     >
                       <BookmarkIcon filled={Boolean(savedEntry(c))} />
                       {c.saves > 0 && <span className="icon-count">{c.saves}</span>}
@@ -333,7 +351,7 @@ export default function Explore({ signedIn, onSignUp }) {
       {viewing && (
         <VisitDetail
           visit={viewing}
-          social={{
+          social={own.has(viewing.id) ? { own: true } : {
             liked: liked.has(viewing.id),
             saved: Boolean(savedEntry(viewing)),
             onLike: () => toggleLike(viewing),

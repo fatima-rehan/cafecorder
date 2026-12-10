@@ -1,6 +1,7 @@
 package com.cafecorder.service;
 
 import com.cafecorder.dto.SavedCafeDtos.SavedCafeResponse;
+import com.cafecorder.exception.OwnPostException;
 import com.cafecorder.exception.VisitNotFoundException;
 import com.cafecorder.model.Cafe;
 import com.cafecorder.model.SavedCafe;
@@ -37,6 +38,9 @@ public class SavedCafeService {
     @Transactional
     public SavedCafeResponse save(Long userId, Long visitId) {
         Cafe from = cafes.findByIdAndSharedTrue(visitId).orElseThrow(() -> new VisitNotFoundException(visitId));
+        if (from.getUser() != null && userId.equals(from.getUser().getId())) {
+            throw new OwnPostException("You can't save your own post");
+        }
         SavedCafe entry = saved.findByUserIdAndNameIgnoreCaseAndNeighbourhoodIgnoreCase(userId, from.getName(),
                         from.getNeighbourhood())
                 .orElseGet(() -> saved.save(new SavedCafe(userId, from)));

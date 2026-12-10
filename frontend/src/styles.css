@@ -558,6 +558,8 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--crema); out
 }
 .icon-toggle:hover { background: var(--cream); color: var(--espresso); }
 .icon-toggle.on { color: var(--roast); }
+.icon-toggle.static { cursor: default; }
+.icon-toggle.static:hover { background: transparent; color: var(--muted); }
 .btn svg { vertical-align: -0.2em; margin-right: 0.35rem; }
 .social-actions { flex-wrap: wrap; }
 .like-count { margin-right: auto; font-size: 0.9rem; }

@@ -71,6 +71,8 @@ export const api = {
   visits: {
     list: (neighbourhood, kind, sort) => request(`/visits?${query({ sort, neighbourhood, kind })}`),
     stats: () => request('/visits/stats'),
+    // every visit id you own, so Explore can make your posts view only
+    ids: () => request('/visits/ids'),
     reactions: (id) => request(`/visits/${id}/reactions`),
     neighbourhoods: () => request('/visits/neighbourhoods'),
     create: (visit) => request('/visits', { method: 'POST', body: visit }),

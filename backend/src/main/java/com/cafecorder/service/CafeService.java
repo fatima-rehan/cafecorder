@@ -66,6 +66,11 @@ public class CafeService {
         return VisitResponse.from(find(userId, id));
     }
 
+    // so Explore can tell which public posts are yours (view only) without the feed exposing owners
+    public List<Long> ids(Long userId) {
+        return repository.findIdsByUserId(userId);
+    }
+
     // your own like or save doesn't count
     public Reactions reactions(Long userId, Long id) {
         Cafe visit = find(userId, id);

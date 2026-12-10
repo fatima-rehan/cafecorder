@@ -54,6 +54,7 @@ controller  ->  service  ->  repository
 | PUT | `/api/visits/{id}` | Update a visit |
 | DELETE | `/api/visits/{id}` | Delete a visit |
 | GET | `/api/visits/stats` | My stats |
+| GET | `/api/visits/ids` | Ids of my visits, so Explore keeps my own posts view only |
 | GET | `/api/visits/{id}/reactions` | How many other people liked my visit and saved its cafe |
 | GET | `/api/visits/neighbourhoods` | Neighbourhoods I've visited |
 | GET | `/api/feed/photos` | Public feed (`?sort=RECENT\|TOP`) |

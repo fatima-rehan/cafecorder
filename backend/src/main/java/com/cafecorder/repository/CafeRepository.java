@@ -60,6 +60,9 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
     // any shared visit, for saving its cafe to a "want to go" list
     Optional<Cafe> findByIdAndSharedTrue(Long id);
 
+    @Query("select c.id from Cafe c where c.user.id = :userId")
+    List<Long> findIdsByUserId(@Param("userId") Long userId);
+
     // N+1 problem: the feed shows each author's name, and user is LAZY, so without this
     // 30 visits = 1 query + 30 more for the users. The entity graph joins users into the same query.
     @EntityGraph(attributePaths = "user")
@@ -103,7 +106,7 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                       filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto",
                    (array_agg(c.id order by c.rating desc, c.visit_date desc))[1] as "visitId",
                    cast(coalesce(sum(l.likes), 0) as bigint) as "likes",
-                   string_agg(cast(c.id as varchar), ',') as "visitIds"
+                   string_agg(cast(c.id as varchar), ',' order by c.rating desc, c.visit_date desc) as "visitIds"
             from cafe_visits c
             left join (select visit_id, count(*) as likes from visit_likes group by visit_id) l on l.visit_id = c.id
             where c.shared = true and c.rating > 0
@@ -129,7 +132,8 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
         Long getVisitId();
         // every like on the cafe's shared visits
         Long getLikes();
-        // all of those visits, comma separated, so the page can tell if you liked any of them
+        // all of those visits, best-rated first and comma separated, so the page can tell if you liked
+        // any of them and skip your own when you like or save the cafe
         String getVisitIds();
     }
 

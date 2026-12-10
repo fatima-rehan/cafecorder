@@ -37,6 +37,11 @@ public class CafeController {
         return service.list(CurrentUser.id(jwt), neighbourhood, kind, sort);
     }
 
+    @GetMapping("/ids")
+    public List<Long> ids(@AuthenticationPrincipal Jwt jwt) {
+        return service.ids(CurrentUser.id(jwt));
+    }
+
     @GetMapping("/{id}")
     public VisitResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.get(CurrentUser.id(jwt), id);
