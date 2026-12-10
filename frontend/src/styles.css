@@ -545,12 +545,17 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--crema); out
   font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.15rem 0.55rem;
 }
 /* heart above bookmark at the side of a top cafe */
-.leader-actions { display: flex; flex-direction: column; gap: 0.15rem; }
+.leader-actions { display: flex; flex-direction: column; gap: 0.15rem; flex-shrink: 0; }
 .icon-toggle {
-  display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 2rem; height: 2rem; padding: 0 0.35rem;
+  position: relative; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
 }
-.icon-count { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* badge on the icon's corner so a count never changes the card's layout */
+.icon-count {
+  position: absolute; top: -0.1rem; right: -0.25rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem;
+  border-radius: 999px; background: var(--roast); color: #fff; box-shadow: 0 0 0 2px var(--paper);
+  font-size: 0.65rem; font-weight: 700; line-height: 1rem; text-align: center; font-variant-numeric: tabular-nums;
+}
 .icon-toggle:hover { background: var(--cream); color: var(--espresso); }
 .icon-toggle.on { color: var(--roast); }
 .btn svg { vertical-align: -0.2em; margin-right: 0.35rem; }
