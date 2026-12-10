@@ -303,8 +303,18 @@ class CafeServiceTest {
                 null, 4, false, null, null, null, null, null, null, true,
                 List.of(new ExtraItem("Cookie", new BigDecimal("2.10"))), null, null, null, null, null, null, null, null);
 
+        VisitRequest extrasWithoutPrices = new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
+                new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, true,
+                List.of(new ExtraItem("Cookie", null), new ExtraItem("Croissant", new BigDecimal("3.00"))),
+                null, null, null, null, null, null, null, null);
+        VisitRequest nothingPriced = new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
+                null, 4, false, null, null, null, null, null, null, true,
+                List.of(new ExtraItem("Cookie", null)), null, null, null, null, null, null, null, null);
+
         assertThat(service.create(ME, noPrice).total()).isNull();
         assertThat(service.create(ME, noPriceWithExtra).total()).isEqualByComparingTo("2.10");
+        assertThat(service.create(ME, extrasWithoutPrices).total()).isEqualByComparingTo("7.50");
+        assertThat(service.create(ME, nothingPriced).total()).isNull();
     }
 
     @Test

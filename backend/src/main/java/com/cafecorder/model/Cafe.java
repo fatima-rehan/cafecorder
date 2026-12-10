@@ -145,8 +145,9 @@ public class Cafe {
 
     // drink plus extras; null when nothing has a price
     public BigDecimal getTotal() {
-        if (price == null && extras.isEmpty()) return null;
-        return extras.stream().map(Extra::getPrice).reduce(Objects.requireNonNullElse(price, BigDecimal.ZERO), BigDecimal::add);
+        List<BigDecimal> prices = extras.stream().map(Extra::getPrice).filter(Objects::nonNull).toList();
+        if (price == null && prices.isEmpty()) return null;
+        return prices.stream().reduce(Objects.requireNonNullElse(price, BigDecimal.ZERO), BigDecimal::add);
     }
 
     public void setName(String name) { this.name = name; }

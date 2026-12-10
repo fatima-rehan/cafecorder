@@ -54,7 +54,7 @@ function fromVisit(v) {
     photoUrl: v.photoUrl ?? '',
     shared: v.shared !== false,
     showName: v.showName !== false,
-    extras: (v.extras ?? []).map((x) => ({ name: x.name, price: String(x.price) })),
+    extras: (v.extras ?? []).map((x) => ({ name: x.name, price: x.price == null ? '' : String(x.price) })),
     address: v.address ?? '',
     city: v.city ?? '',
     latitude: v.latitude ?? null,
@@ -337,7 +337,9 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
           {form.extras.length < 10 && (
             <button type="button" className="btn btn-ghost add-extra" onClick={addExtra}>+ Add another item</button>
           )}
-          {form.extras.length > 0 && <p className="muted extras-total">Total {money.format(total)}</p>}
+          {form.extras.length > 0 && [form.price, ...form.extras.map((x) => x.price)].some((p) => p !== '') && (
+            <p className="muted extras-total">Total {money.format(total)}</p>
+          )}
           {fieldError('extras')}
         </div>
 

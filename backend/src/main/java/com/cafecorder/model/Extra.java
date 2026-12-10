@@ -13,7 +13,8 @@ public class Extra {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, precision = 7, scale = 2)
+    // optional, like the main drink's price
+    @Column(precision = 7, scale = 2)
     private BigDecimal price;
 
     protected Extra() {

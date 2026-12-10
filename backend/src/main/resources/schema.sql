@@ -42,6 +42,7 @@ ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);
 ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS share_notes BOOLEAN NOT NULL DEFAULT FALSE;
 -- price is optional
 ALTER TABLE cafe_visits ALTER COLUMN price DROP NOT NULL;
+ALTER TABLE visit_extras ALTER COLUMN price DROP NOT NULL;
 
 -- Where the cafe is. Coordinates come from geocoding the address once, when it's saved.
 ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS address VARCHAR(200);
