@@ -2,8 +2,12 @@ package com.cafecorder.service;
 
 import com.cafecorder.dto.FeedDtos.FeedItem;
 import com.cafecorder.dto.FeedDtos.TopCafe;
+import com.cafecorder.exception.VisitNotFoundException;
 import com.cafecorder.model.Cafe;
 import com.cafecorder.model.CafeKind;
+import com.cafecorder.model.NoiseLevel;
+import com.cafecorder.model.Seating;
+import com.cafecorder.model.StudyCafe;
 import com.cafecorder.repository.CafeRepository;
 import com.cafecorder.repository.CafeRepository.TopCafeView;
 import com.cafecorder.service.FeedService.FeedSort;
@@ -21,8 +25,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -34,6 +40,9 @@ class FeedServiceTest {
 
     @Mock
     private LikeService likes;
+
+    @Mock
+    private SavedCafeService saves;
 
     @InjectMocks
     private FeedService feed;
@@ -124,6 +133,18 @@ class FeedServiceTest {
     }
 
     @Test
+    void openingOnePostBringsItsLikeCountAndAPrivateOneIsNotFound() {
+        Cafe shared = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4);
+        ReflectionTestUtils.setField(shared, "id", 5L);
+        when(repository.findByIdAndSharedTrue(5L)).thenReturn(Optional.of(shared));
+        when(repository.findByIdAndSharedTrue(6L)).thenReturn(Optional.empty());
+        when(likes.counts(List.of(5L))).thenReturn(Map.of(5L, 2L));
+
+        assertThat(feed.post(5L).likes()).isEqualTo(2L);
+        assertThatThrownBy(() -> feed.post(6L)).isInstanceOf(VisitNotFoundException.class);
+    }
+
+    @Test
     void aPostWithTheNameHiddenHasNoAuthor() {
         Cafe hidden = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4);
         hidden.setShowName(false);
@@ -132,6 +153,53 @@ class FeedServiceTest {
         List<FeedItem> items = feed.photos(FeedSort.RECENT, null, null, 0);
 
         assertThat(items).singleElement().extracting(FeedItem::author).isNull();
+    }
+
+    @Test
+    void notesOnlyShowOnTheFeedWhenShared() {
+        Cafe shared = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4);
+        shared.setNotes("yumm!", true);
+        Cafe kept = new Cafe("Pilot", "Leslieville", LocalDate.of(2026, 9, 2), "Latte", null, 3);
+        kept.setNotes("my secret order", false);
+        when(repository.findBySharedTrue(any())).thenReturn(List.of(shared, kept));
+
+        List<FeedItem> items = feed.photos(FeedSort.RECENT, null, null, 0);
+
+        assertThat(items).extracting(FeedItem::notes).containsExactly("yumm!", null);
+        assertThat(items.get(1).price()).as("price is optional").isNull();
+    }
+
+    @Test
+    void workSessionDetailsAreSharedButNotForRegularVisits() {
+        Cafe work = new StudyCafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4,
+                true, false, Seating.LIMITED, "No laptops after 5pm", NoiseLevel.QUIET);
+        Cafe regular = new Cafe("Pilot", "Leslieville", LocalDate.of(2026, 9, 2), "Latte", BigDecimal.TEN, 3);
+        when(repository.findBySharedTrue(any())).thenReturn(List.of(work, regular));
+
+        List<FeedItem> items = feed.photos(FeedSort.RECENT, null, null, 0);
+
+        assertThat(items.get(0).hasWifi()).isTrue();
+        assertThat(items.get(0).seating()).isEqualTo(Seating.LIMITED);
+        assertThat(items.get(0).laptopPolicy()).isEqualTo("No laptops after 5pm");
+        assertThat(items.get(1).seating()).isNull();
+    }
+
+    @Test
+    void topCafesCarryTheLikesOfAllTheirVisitsAndHowManySavedThem() {
+        TopCafeView view = mock(TopCafeView.class);
+        when(view.getName()).thenReturn("18 Feet");
+        when(view.getNeighbourhood()).thenReturn("TMU");
+        when(view.getAverageRating()).thenReturn(new BigDecimal("5"));
+        when(view.getLikes()).thenReturn(4L);
+        when(view.getVisitIds()).thenReturn("3,26");
+        when(repository.findTopCafes(null, null, "TOP", 12)).thenReturn(List.of(view));
+        when(saves.counts(List.of("18 feet|tmu"))).thenReturn(Map.of("18 feet|tmu", 2L));
+
+        TopCafe top = feed.topCafes(FeedSort.TOP, null, null).getFirst();
+
+        assertThat(top.likes()).isEqualTo(4L);
+        assertThat(top.visitIds()).containsExactly(3L, 26L);
+        assertThat(top.saves()).isEqualTo(2L);
     }
 
     @Test

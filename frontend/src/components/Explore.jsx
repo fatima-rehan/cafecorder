@@ -143,6 +143,7 @@ export default function Explore({ signedIn, onSignUp }) {
       const bump = (v) => (v.id === visit.id ? { ...v, likes: (v.likes ?? 0) + (on ? 1 : -1) } : v)
       setPhotos((list) => list?.map(bump))
       setViewing((v) => v && bump(v))
+      setTopCafes((list) => list?.map((c) => (postsOf(c).includes(visit.id) ? { ...c, likes: (c.likes ?? 0) + (on ? 1 : -1) } : c)))
     }
     change(!wasLiked)
     try {
@@ -153,16 +154,40 @@ export default function Explore({ signedIn, onSignUp }) {
     }
   }
 
+  // a top cafe counts as liked if you liked any of its posts. Liking it likes the best-rated post;
+  // unliking takes back every like you gave its posts.
+  const postsOf = (c) => c.visitIds ?? [c.visitId]
+  const likedCafe = (c) => postsOf(c).some((id) => liked.has(id))
+  function toggleCafeLike(c) {
+    if (!signedIn) return onSignUp()
+    const mine = postsOf(c).filter((id) => liked.has(id))
+    if (mine.length === 0) return toggleLike({ id: c.visitId })
+    return Promise.all(mine.map((id) => toggleLike({ id })))
+  }
+
+  // a top cafe opens its best-rated post, which carries the like count
+  async function openPost(visitId) {
+    try {
+      setViewing(await api.feed.post(visitId))
+    } catch {
+      setError("Couldn't open that cafe. Try again.")
+    }
+  }
+
   async function toggleSave(visitId, cafe) {
     if (!signedIn) return onSignUp()
     const entry = savedEntry(cafe)
+    const bumpSaves = (by) =>
+      setTopCafes((list) => list?.map((c) => (cafeKey(c) === cafeKey(cafe) ? { ...c, saves: Math.max(0, (c.saves ?? 0) + by) } : c)))
     try {
       if (entry) {
         await api.saved.remove(entry.id)
         setSaved((list) => list.filter((s) => s.id !== entry.id))
+        bumpSaves(-1)
       } else {
         const added = await api.saved.add(visitId)
         setSaved((list) => [added, ...list.filter((s) => s.id !== added.id)])
+        bumpSaves(1)
       }
     } catch (err) {
       if (err.status !== 401) setError("Couldn't update your Want to go list. Try again.")
@@ -226,11 +251,19 @@ export default function Explore({ signedIn, onSignUp }) {
         ) : (
           <ol className="leaderboard">
             {topCafes.map((c, i) => (
-              <li key={`${c.name}|${c.neighbourhood}`} className="leader">
+              <li
+                key={`${c.name}|${c.neighbourhood}`}
+                className={`leader${c.visitId != null ? ' openable' : ''}`}
+                onClick={() => c.visitId != null && openPost(c.visitId)}
+              >
                 <span className="leader-rank" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
                 <img className="leader-photo" src={assetUrl(c.coverPhoto) || photoFor({ order: '' })} alt="" loading="lazy" />
                 <div className="leader-text">
-                  <h3>{c.name}</h3>
+                  <h3>
+                    {c.visitId != null
+                      ? <button className="leader-open" onClick={(e) => { e.stopPropagation(); openPost(c.visitId) }}>{c.name}</button>
+                      : c.name}
+                  </h3>
                   <p className="muted">{formatPlace(c)}</p>
                   <div className="leader-score">
                     <Rating value={Math.round(c.averageRating)} />
@@ -240,15 +273,16 @@ export default function Explore({ signedIn, onSignUp }) {
                   </div>
                 </div>
                 {c.visitId != null && (
-                  <div className="leader-actions">
+                  <div className="leader-actions" onClick={(e) => e.stopPropagation()}>
                     <button
-                      className={`icon-toggle${liked.has(c.visitId) ? ' on' : ''}`}
-                      aria-pressed={liked.has(c.visitId)}
+                      className={`icon-toggle${likedCafe(c) ? ' on' : ''}`}
+                      aria-pressed={likedCafe(c)}
                       aria-label={`Like ${c.name}`}
-                      title={liked.has(c.visitId) ? 'Liked' : 'Like'}
-                      onClick={() => toggleLike({ id: c.visitId })}
+                      title={likedCafe(c) ? 'Liked' : 'Like'}
+                      onClick={() => toggleCafeLike(c)}
                     >
-                      <HeartIcon filled={liked.has(c.visitId)} />
+                      <HeartIcon filled={likedCafe(c)} />
+                      {c.likes > 0 && <span className="icon-count">{c.likes}</span>}
                     </button>
                     <button
                       className={`icon-toggle${savedEntry(c) ? ' on' : ''}`}
@@ -258,6 +292,7 @@ export default function Explore({ signedIn, onSignUp }) {
                       onClick={() => toggleSave(c.visitId, c)}
                     >
                       <BookmarkIcon filled={Boolean(savedEntry(c))} />
+                      {c.saves > 0 && <span className="icon-count">{c.saves}</span>}
                     </button>
                   </div>
                 )}
@@ -272,7 +307,7 @@ export default function Explore({ signedIn, onSignUp }) {
           ? <p className="empty">{kind || city ? `No ${spots} shared${inCity} yet.` : 'Nothing shared yet.'}</p>
           : (
             <>
-              <GalleryGrid visits={photos} onOpen={setViewing} showAuthor />
+              <GalleryGrid visits={photos} onOpen={setViewing} showAuthor showLikes />
               {morePhotos && (
                 <div className="load-more">
                   <button className="btn btn-outline" onClick={loadMorePhotos} disabled={loadingMore}>

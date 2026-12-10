@@ -1,15 +1,16 @@
 # CafeCorder
 
-A logbook for cafe visits, wherever you are. Log what you ordered, what you paid and how you'd rate it, mark study sessions (wifi, outlets, seating, noise), add a photo, and share your favourites on a public feed.
+A logbook for cafe visits, wherever you are. Log what you ordered, what you paid and how you'd rate it, mark work sessions (wifi, outlets, seating, noise), add a photo, and share your favourites on a public feed.
 
 Visit @ https://cafecorder.vercel.app/
 
 ## Features
 
 - **Your logbook:** add, edit and delete visits. Filter by neighbourhood and sort by newest or rating.
-- **Study spots:** mark a visit as a study session and note wifi, outlets, seating, laptop policy and noise level.
+- **Work sessions:** mark a visit as a work session and note wifi, outlets, seating, laptop policy and noise level. These details show on shared posts too.
 - **Stats:** total visits, unique cafes, total spent and average rating.
-- **Extras:** add anything else you ordered, like a pastry on the side, each with its own price. Totals include them.
+- **Extras:** add anything else you ordered, like a pastry on the side, each with its own price. Totals include them. The price is optional.
+- **Notes:** add a note to any visit. It stays private unless you choose to share it on your post.
 - **Photos:** upload a photo, then drag and zoom to frame it. It's cropped and resized in the browser before upload.
 - **Explore:** a public feed of shared visits, a leaderboard of the top-rated cafes, and a map of shared cafes with your location.
 - **Types:** tag a visit as Coffee, Matcha, Tea house or Yemeni (or several) and filter Explore and your own logbook by type.
@@ -36,7 +37,7 @@ controller  ->  service  ->  repository
 ```
 
 - Controllers handle HTTP and validation, services hold the logic, and repositories talk to the database.
-- Regular visits and study sessions share one `cafe_visits` table using JPA single-table inheritance (`StudyCafe extends Cafe`).
+- Regular visits and work sessions share one `cafe_visits` table using JPA single-table inheritance (`StudyCafe extends Cafe`).
 - The schema is plain SQL in `schema.sql`. Queries use Spring Data, JPQL and native PostgreSQL for the leaderboard.
 - Errors come back as consistent JSON (`ProblemDetail`) with per-field messages.
 
@@ -53,8 +54,10 @@ controller  ->  service  ->  repository
 | PUT | `/api/visits/{id}` | Update a visit |
 | DELETE | `/api/visits/{id}` | Delete a visit |
 | GET | `/api/visits/stats` | My stats |
+| GET | `/api/visits/{id}/reactions` | How many other people liked my visit and saved its cafe |
 | GET | `/api/visits/neighbourhoods` | Neighbourhoods I've visited |
 | GET | `/api/feed/photos` | Public feed (`?sort=RECENT\|TOP`) |
+| GET | `/api/feed/visits/{id}` | One shared post with its like count |
 | GET | `/api/feed/top-cafes` | Top cafes (`?sort=TOP\|RECENT`) |
 | GET | `/api/feed/map` | Shared cafes with coordinates, for the map |
 | GET | `/api/likes` | Ids of the posts I've liked |

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /*
@@ -42,7 +43,8 @@ public class Cafe {
     private String order;
 
     // BigDecimal, not double: 0.1 + 0.2 should be 0.30, not 0.30000000000000004
-    @Column(nullable = false, precision = 7, scale = 2)
+    // null when they didn't note what it cost
+    @Column(precision = 7, scale = 2)
     private BigDecimal price;
 
     // 0 = unrated, 1-5 otherwise
@@ -78,6 +80,12 @@ public class Cafe {
     // false hides your name on the public feed
     @Column(nullable = false)
     private boolean showName = true;
+
+    @Column(length = 1000)
+    private String notes;
+
+    @Column(nullable = false)
+    private boolean shareNotes;
 
     // Loaded lazily; @BatchSize loads the extras for up to 50 visits in one query instead of one per visit
     @ElementCollection
@@ -126,6 +134,8 @@ public class Cafe {
     public String getPhotoKey() { return photoKey; }
     public boolean isShared() { return shared; }
     public boolean isShowName() { return showName; }
+    public String getNotes() { return notes; }
+    public boolean isShareNotes() { return shareNotes; }
     public List<Extra> getExtras() { return extras; }
     public Set<CafeKind> getKinds() { return kinds; }
     public String getAddress() { return address; }
@@ -133,9 +143,10 @@ public class Cafe {
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
 
-    // drink plus extras
+    // drink plus extras; null when nothing has a price
     public BigDecimal getTotal() {
-        return extras.stream().map(Extra::getPrice).reduce(price, BigDecimal::add);
+        if (price == null && extras.isEmpty()) return null;
+        return extras.stream().map(Extra::getPrice).reduce(Objects.requireNonNullElse(price, BigDecimal.ZERO), BigDecimal::add);
     }
 
     public void setName(String name) { this.name = name; }
@@ -152,6 +163,10 @@ public class Cafe {
     }
     public void setShared(boolean shared) { this.shared = shared; }
     public void setShowName(boolean showName) { this.showName = showName; }
+    public void setNotes(String notes, boolean share) {
+        this.notes = notes;
+        this.shareNotes = share;
+    }
 
     // set together so the coordinates always belong to the address
     public void setLocation(String address, String city, Double latitude, Double longitude) {

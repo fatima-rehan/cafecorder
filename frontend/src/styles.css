@@ -171,15 +171,29 @@ body { color-scheme: light; }
 .stat-label { color: var(--muted); font-size: 0.85rem; }
 
 .controls { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: space-between; margin: 1.6rem 0 1.2rem; }
-select, input {
+select, input, textarea {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0.55rem 0.75rem;
   width: 100%;
 }
+textarea { font: inherit; color: inherit; resize: vertical; min-height: 4.5rem; }
+/* our own arrow, so it sits clear of the rounded edge */
+select {
+  appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237a6455' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1.1rem center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
 .controls select { width: auto; min-width: 200px; }
-select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px; }
+select:focus, input:focus, textarea:focus { outline: 2px solid var(--crema); outline-offset: 1px; }
+.req { color: var(--danger); margin-left: 0.15rem; }
+.required-note { margin: 0; }
+.detail-notes { margin: 0; white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 0.7rem; color: var(--espresso); }
 
 .segmented { display: inline-flex; background: #efe4d6; border-radius: 999px; padding: 3px; }
 .segmented button { border: 0; background: none; padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer; color: var(--muted); white-space: nowrap; }
@@ -244,7 +258,7 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 
 /* type of place: toggles in the form, small labels on cards */
 .kind-field { display: flex; flex-direction: column; gap: 0.4rem; }
-.kind-field .hint { display: inline; margin-left: 0.3rem; }
+.kind-field .hint, .hint.inline-hint { display: inline; margin-left: 0.3rem; }
 .kind-picker { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .kind-chip {
   font: inherit; font-size: 0.9rem; cursor: pointer; color: var(--espresso);
@@ -516,6 +530,10 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
   font-variant-numeric: tabular-nums;
 }
 .leader:nth-child(-n + 3) .leader-rank { color: var(--roast); }
+.leader.openable { cursor: pointer; transition: border-color 0.15s; }
+.leader.openable:hover { border-color: var(--crema); }
+.leader-open { all: unset; cursor: pointer; }
+.leader-open:focus-visible { outline: 2px solid var(--roast); outline-offset: 2px; border-radius: 4px; }
 .leader-photo { width: 88px; height: 88px; border-radius: 10px; object-fit: cover; }
 .leader-text { min-width: 0; }
 .leader-text h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
@@ -529,14 +547,17 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 /* heart above bookmark at the side of a top cafe */
 .leader-actions { display: flex; flex-direction: column; gap: 0.15rem; }
 .icon-toggle {
-  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 2rem; height: 2rem; padding: 0 0.35rem;
   border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
 }
+.icon-count { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .icon-toggle:hover { background: var(--cream); color: var(--espresso); }
 .icon-toggle.on { color: var(--roast); }
 .btn svg { vertical-align: -0.2em; margin-right: 0.35rem; }
 .social-actions { flex-wrap: wrap; }
 .like-count { margin-right: auto; font-size: 0.9rem; }
+.reactions { display: flex; gap: 0.9rem; margin-right: auto; color: var(--roast); font-weight: 600; font-variant-numeric: tabular-nums; }
+.reactions > span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
 .saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
 .saved-cafe {
@@ -552,6 +573,11 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 
 .tile-tags { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.3rem; }
 .tile-tags .tile-tag { position: static; }
+/* hovering a tile clears everything off the photo; touch screens keep the text since they can't hover */
+.tile-tags, .tile-likes, .tile-caption { transition: opacity 0.2s ease; }
+@media (hover: hover) {
+  .tile:hover .tile-tags, .tile:hover .tile-likes, .tile:hover .tile-caption { opacity: 0; }
+}
 .tile-tag-private { background: rgba(43, 26, 18, 0.8); color: var(--paper); }
 
 .dialog label.share-toggle { align-items: flex-start; }
@@ -709,7 +735,7 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 
 /* phones and tablets: 16px inputs stop iOS zooming in, bigger tap targets */
 @media (pointer: coarse) {
-  input, select { font-size: 16px; }
+  input, select, textarea { font-size: 16px; }
   .rating-input .bean { width: 28px; height: 36px; }
   .btn-ghost { padding: 0.6rem 0.9rem; }
 }

@@ -30,7 +30,11 @@ const EMPTY = {
   latitude: null,
   longitude: null,
   kinds: [],
+  notes: '',
+  shareNotes: false,
 }
+
+const Required = () => <span className="req" aria-hidden="true">*</span>
 
 // API response -> form fields (studySpot comes back, studySession goes out)
 function fromVisit(v) {
@@ -39,7 +43,7 @@ function fromVisit(v) {
     neighbourhood: v.neighbourhood,
     visitDate: v.visitDate,
     order: v.order,
-    price: String(v.price),
+    price: v.price == null ? '' : String(v.price),
     rating: v.rating,
     studySession: v.studySpot,
     hasWifi: v.hasWifi ?? EMPTY.hasWifi,
@@ -56,6 +60,8 @@ function fromVisit(v) {
     latitude: v.latitude ?? null,
     longitude: v.longitude ?? null,
     kinds: v.kinds ?? [],
+    notes: v.notes ?? '',
+    shareNotes: Boolean(v.shareNotes),
   }
 }
 
@@ -67,6 +73,8 @@ function toPayload(form) {
     laptopPolicy: form.laptopPolicy.trim() || null,
     address: form.address.trim() || null,
     city: form.city.trim() || null,
+    notes: form.notes.trim() || null,
+    shareNotes: form.shared && form.shareNotes && Boolean(form.notes.trim()),
     // rows left completely blank are dropped; half-filled ones go through so the backend can flag them
     extras: form.extras
       .filter((x) => x.name.trim() || x.price !== '')
@@ -217,8 +225,8 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
 
         <div className="grid-2">
           <label>
-            Cafe
-            <input value={form.name} onChange={set('name')} placeholder="All Is Well" />
+            <span>Cafe<Required /></span>
+            <input value={form.name} onChange={set('name')} placeholder="All Is Well" aria-required="true" />
             {fieldError('name')}
           </label>
           <label>
@@ -257,7 +265,7 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
             )}
           />
           <span className="hint">
-            {form.latitude != null ? 'Pinned on the map.' : 'Optional. Pick a suggestion to pin the cafe on the map.'}
+            {form.latitude != null ? 'Pinned on the map.' : 'Pick a suggestion to pin the cafe on the map.'}
           </span>
           {fieldError('address')}
           {fieldError('coordinatesPaired')}
@@ -265,22 +273,22 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
 
         <div className="grid-2">
           <label>
-            Area
-            <input value={form.neighbourhood} onChange={set('neighbourhood')} list="areas" placeholder="Ossington" />
+            <span>Area<Required /></span>
+            <input value={form.neighbourhood} onChange={set('neighbourhood')} list="areas" placeholder="Ossington" aria-required="true" />
             <datalist id="areas">
               {neighbourhoods.map((n) => <option key={n} value={n} />)}
             </datalist>
             {fieldError('neighbourhood')}
           </label>
           <label>
-            Date
-            <input type="date" value={form.visitDate} max={today()} onChange={set('visitDate')} />
+            <span>Date<Required /></span>
+            <input type="date" value={form.visitDate} max={today()} onChange={set('visitDate')} aria-required="true" />
             {fieldError('visitDate')}
           </label>
         </div>
 
         <div className="kind-field">
-          <span id="kind-label">Type of place <span className="hint">Optional, pick any.</span></span>
+          <span id="kind-label">Type of place <span className="hint">Pick any.</span></span>
           <div className="kind-picker" role="group" aria-labelledby="kind-label">
             {KINDS.map((k) => (
               <button
@@ -299,8 +307,8 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
 
         <div className="order-row">
           <label>
-            What you ordered
-            <input value={form.order} onChange={set('order')} placeholder="Iced Vanilla Latte" />
+            <span>What you ordered<Required /></span>
+            <input value={form.order} onChange={set('order')} placeholder="Iced Vanilla Latte" aria-required="true" />
             {fieldError('order')}
           </label>
           <label>
@@ -352,9 +360,15 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
           {fieldError('rating')}
         </div>
 
+        <label>
+          Notes
+          <textarea value={form.notes} onChange={set('notes')} maxLength={1000} rows={3} placeholder="yumm!" />
+          {fieldError('notes')}
+        </label>
+
         <label className="toggle">
           <input type="checkbox" checked={form.studySession} onChange={set('studySession')} />
-          This was a study session
+          This was a work session
         </label>
 
         {form.studySession && (
@@ -396,7 +410,7 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
           <input type="checkbox" checked={form.shared} onChange={set('shared')} />
           <span>
             Share on the public feed
-            <span className="hint">Others see the photo, cafe, order, price and rating.</span>
+            <span className="hint">Others see the photo, cafe, order, price, rating and work session details.</span>
           </span>
         </label>
         {form.shared && (
@@ -408,7 +422,17 @@ export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClos
             </span>
           </label>
         )}
+        {form.shared && form.notes.trim() && (
+          <label className="toggle share-toggle name-toggle">
+            <input type="checkbox" checked={form.shareNotes} onChange={set('shareNotes')} />
+            <span>
+              Share my note
+              <span className="hint">Turn on to show your note on the post.</span>
+            </span>
+          </label>
+        )}
 
+        <p className="hint required-note"><Required /> Required</p>
         {message && <p className="form-error" role="alert">{message}</p>}
 
         <footer className="dialog-actions">

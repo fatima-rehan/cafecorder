@@ -42,6 +42,13 @@ public class LikeService {
         jdbc.update("delete from visit_likes where user_id = ? and visit_id = ?", userId, visitId);
     }
 
+    // likes on a visit, leaving out the owner's own
+    public long fromOthers(Long visitId, Long ownerId) {
+        Long n = jdbc.queryForObject("select count(*) from visit_likes where visit_id = ? and user_id <> ?",
+                Long.class, visitId, ownerId);
+        return n == null ? 0 : n;
+    }
+
     // likes per visit in one query; visits nobody liked are left out
     public Map<Long, Long> counts(Collection<Long> visitIds) {
         Map<Long, Long> counts = new HashMap<>();

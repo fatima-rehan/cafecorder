@@ -1,5 +1,6 @@
 package com.cafecorder.service;
 
+import com.cafecorder.dto.Reactions;
 import com.cafecorder.dto.SortOption;
 import com.cafecorder.dto.VisitRequest;
 import com.cafecorder.dto.VisitResponse;
@@ -30,13 +31,18 @@ public class CafeService {
     private final UserRepository users;
     private final Geocoder geocoder;
     private final PhotoStore photos;
+    private final LikeService likes;
+    private final SavedCafeService saves;
 
     // constructor injection: Spring passes in the dependencies, and tests can pass in mocks
-    public CafeService(CafeRepository repository, UserRepository users, Geocoder geocoder, PhotoStore photos) {
+    public CafeService(CafeRepository repository, UserRepository users, Geocoder geocoder, PhotoStore photos,
+                       LikeService likes, SavedCafeService saves) {
         this.repository = repository;
         this.users = users;
         this.geocoder = geocoder;
         this.photos = photos;
+        this.likes = likes;
+        this.saves = saves;
     }
 
     // neighbourhood and kind are both optional
@@ -58,6 +64,13 @@ public class CafeService {
 
     public VisitResponse get(Long userId, Long id) {
         return VisitResponse.from(find(userId, id));
+    }
+
+    // your own like or save doesn't count
+    public Reactions reactions(Long userId, Long id) {
+        Cafe visit = find(userId, id);
+        return new Reactions(likes.fromOthers(id, userId),
+                saves.fromOthers(visit.getName(), visit.getNeighbourhood(), userId));
     }
 
     public List<String> neighbourhoods(Long userId) {
@@ -123,6 +136,7 @@ public class CafeService {
         cafe.setUser(users.getReferenceById(userId));
         cafe.setShared(r.isShareable());
         cafe.setShowName(r.nameShown());
+        cafe.setNotes(r.notesOrNull(), r.notesShared());
         cafe.setExtras(toExtras(r));
         cafe.setKinds(r.kindsOrEmpty());
         return cafe;
@@ -151,6 +165,7 @@ public class CafeService {
         cafe.setRating(r.rating());
         cafe.setShared(r.isShareable());
         cafe.setShowName(r.nameShown());
+        cafe.setNotes(r.notesOrNull(), r.notesShared());
         cafe.setExtras(toExtras(r));
         cafe.setKinds(r.kindsOrEmpty());
     }

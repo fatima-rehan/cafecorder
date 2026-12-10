@@ -7,6 +7,7 @@ import com.cafecorder.model.CafeKind;
 import com.cafecorder.service.FeedService;
 import com.cafecorder.service.FeedService.FeedSort;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,6 +32,11 @@ public class FeedController {
                                  @RequestParam(required = false) String city,
                                  @RequestParam(defaultValue = "0") int page) {
         return feed.photos(sort, kind, city, page);
+    }
+
+    @GetMapping("/visits/{id}")
+    public FeedItem post(@PathVariable Long id) {
+        return feed.post(id);
     }
 
     // GET /api/feed/top-cafes?sort=RECENT&kind=MATCHA&city=Toronto

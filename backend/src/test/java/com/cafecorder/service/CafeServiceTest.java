@@ -1,6 +1,7 @@
 package com.cafecorder.service;
 
 import com.cafecorder.dto.ExtraItem;
+import com.cafecorder.dto.Reactions;
 import com.cafecorder.dto.SortOption;
 import com.cafecorder.dto.VisitRequest;
 import com.cafecorder.dto.VisitResponse;
@@ -51,6 +52,12 @@ class CafeServiceTest {
     @Mock
     private PhotoStore photos;
 
+    @Mock
+    private LikeService likes;
+
+    @Mock
+    private SavedCafeService saves;
+
     @InjectMocks
     private CafeService service;
 
@@ -58,12 +65,13 @@ class CafeServiceTest {
 
     private VisitRequest regularVisit() {
         return new VisitRequest("  Sam James  ", " Harbord ", LocalDate.of(2026, 9, 10), "Cortado",
-                new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, false, null, null, null, null, null, null, null);
+                new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, false, null, null, null, null, null, null, null,
+                "  Ask for the window seat  ", null);
     }
 
     private VisitRequest visitAt(String address, String city, Double lat, Double lng) {
         return new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
-                new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, true, null, address, city, lat, lng, null, null);
+                new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, true, null, address, city, lat, lng, null, null, null, null);
     }
 
     private VisitRequest visitAt(String address) {
@@ -133,14 +141,14 @@ class CafeServiceTest {
     private VisitRequest studyVisit() {
         return new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
                 new BigDecimal("4.50"), 4, true, true, false, Seating.LIMITED, "Before 5pm", NoiseLevel.QUIET,
-                "https://example.com/cortado.jpg", null, null, null, null, null, null, Set.of(CafeKind.TEA_HOUSE), false);
+                "https://example.com/cortado.jpg", null, null, null, null, null, null, Set.of(CafeKind.TEA_HOUSE), false, "   ", true);
     }
 
     private VisitRequest visitWithExtras() {
         return new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
                 new BigDecimal("4.50"), 4, false, null, null, null, null, null, null, true,
                 List.of(new ExtraItem(" Almond croissant ", new BigDecimal("4.25")),
-                        new ExtraItem("Cookie", new BigDecimal("2.10"))), null, null, null, null, null, null);
+                        new ExtraItem("Cookie", new BigDecimal("2.10"))), null, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -181,6 +189,7 @@ class CafeServiceTest {
         assertThat(result.studySpot()).isTrue();
         assertThat(result.seating()).isEqualTo(Seating.LIMITED);
         assertThat(result.photoUrl()).isEqualTo("https://example.com/cortado.jpg");
+        assertThat(result.notes()).as("blank notes are saved as none").isNull();
         assertThat(result.shared()).as("shared defaults to true when not sent").isTrue();
         assertThat(result.kinds()).containsExactly(CafeKind.TEA_HOUSE);
         assertThat(result.showName()).isFalse();
@@ -189,7 +198,7 @@ class CafeServiceTest {
     private VisitRequest visitWithPhoto(String photoUrl) {
         return new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
                 new BigDecimal("4.50"), 4, false, null, null, null, null, null, photoUrl, true, null, null, null, null,
-                null, null, null);
+                null, null, null, null, null);
     }
 
     private Cafe visitWithStoredPhoto(String key) {
@@ -279,6 +288,23 @@ class CafeServiceTest {
         assertThat(result.seating()).isNull();
         assertThat(result.shared()).isFalse();
         assertThat(result.showName()).as("the name shows unless you opt out").isTrue();
+        assertThat(result.notes()).isEqualTo("Ask for the window seat");
+        assertThat(result.shareNotes()).as("notes stay private unless you share them").isFalse();
+    }
+
+    @Test
+    void priceIsOptionalAndTheTotalCountsOnlyWhatHasAPrice() {
+        when(users.getReferenceById(ME)).thenReturn(me);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        VisitRequest noPrice = new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
+                null, 4, false, null, null, null, null, null, null, true, null, null, null, null, null, null, null,
+                null, null);
+        VisitRequest noPriceWithExtra = new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
+                null, 4, false, null, null, null, null, null, null, true,
+                List.of(new ExtraItem("Cookie", new BigDecimal("2.10"))), null, null, null, null, null, null, null, null);
+
+        assertThat(service.create(ME, noPrice).total()).isNull();
+        assertThat(service.create(ME, noPriceWithExtra).total()).isEqualByComparingTo("2.10");
     }
 
     @Test
@@ -334,6 +360,17 @@ class CafeServiceTest {
         verify(repository).delete(existing);
         verify(repository).save(any(StudyCafe.class));
         assertThat(result.studySpot()).isTrue();
+    }
+
+    @Test
+    void yourVisitShowsHowManyOthersLikedAndSavedIt() {
+        Cafe mine = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 1, 1), "Tea", BigDecimal.ONE, 2);
+        when(repository.findByIdAndUserId(5L, ME)).thenReturn(Optional.of(mine));
+        when(likes.fromOthers(5L, ME)).thenReturn(3L);
+        when(saves.fromOthers("Sam James", "Harbord", ME)).thenReturn(1L);
+
+        assertThat(service.reactions(ME, 5L)).isEqualTo(new Reactions(3, 1));
+        assertThatThrownBy(() -> service.reactions(ME, 42L)).isInstanceOf(VisitNotFoundException.class);
     }
 
     @Test

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { api } from '../api.js'
 import { photoFor } from '../drinkArt.js'
 import { formatDate, formatPlace, money } from '../format.js'
 import { BookmarkIcon, HeartIcon } from './Icons.jsx'
@@ -11,6 +12,15 @@ import StudyChips from './StudyChips.jsx'
 export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }) {
   const [confirming, setConfirming] = useState(false)
   const editable = Boolean(onEdit)
+  // on your own visit: how many other people liked it and saved the cafe
+  const [reactions, setReactions] = useState(null)
+
+  useEffect(() => {
+    if (!editable) return
+    let current = true
+    api.visits.reactions(visit.id).then((r) => current && setReactions(r)).catch(() => {})
+    return () => { current = false }
+  }, [editable, visit.id])
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -41,13 +51,13 @@ export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }
                 </p>
               )}
             </div>
-            {visit.price != null && <span className="price">{money.format(visit.total ?? visit.price)}</span>}
+            {(visit.total ?? visit.price) != null && <span className="price">{money.format(visit.total ?? visit.price)}</span>}
           </header>
 
           {visit.extras?.length ? (
             <ul className="order-lines">
               {[{ name: visit.order, price: visit.price }, ...visit.extras].map((x, i) => (
-                <li key={i}><span>{x.name}</span><span>{money.format(x.price)}</span></li>
+                <li key={i}><span>{x.name}</span><span>{x.price != null && money.format(x.price)}</span></li>
               ))}
             </ul>
           ) : (
@@ -55,18 +65,21 @@ export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }
           )}
           <Rating value={visit.rating} />
           <KindTags kinds={visit.kinds} />
+          {visit.notes && <p className="detail-notes">{visit.notes}</p>}
           {visit.author && <p className="muted byline">Shared by {visit.author}</p>}
           {editable && visit.shared === false && <p className="muted byline">Private: only you can see this visit</p>}
           {editable && visit.shared !== false && visit.showName === false && <p className="muted byline">Shared without your name</p>}
-          {/* feed items only say whether it was a study session, not the details */}
+          {/* posts from before the details were shared only say it was a work session */}
           {visit.studySpot && visit.seating && <StudyChips visit={visit} />}
-          {visit.studySpot && !visit.seating && <span className="study-tag">Study spot</span>}
+          {visit.studySpot && !visit.seating && <span className="study-tag">Work session</span>}
         </div>
 
         {social && (
           <footer className="dialog-actions social-actions">
             {visit.likes > 0 && (
-              <span className="muted like-count">{visit.likes} {visit.likes === 1 ? 'like' : 'likes'}</span>
+              <span className="muted like-count">
+                {visit.likes} {visit.likes === 1 ? 'person' : 'people'} liked this
+              </span>
             )}
             <button className={`btn btn-outline${social.liked ? ' on' : ''}`} aria-pressed={social.liked} onClick={social.onLike}>
               <HeartIcon filled={social.liked} />{social.liked ? 'Liked' : 'Like'}
@@ -79,6 +92,20 @@ export default function VisitDetail({ visit, social, onEdit, onDelete, onClose }
 
         {editable && (
           <footer className="dialog-actions">
+            {reactions && !confirming && (reactions.likes > 0 || reactions.saves > 0) && (
+              <span className="reactions">
+                {reactions.likes > 0 && (
+                  <span title={`${reactions.likes} ${reactions.likes === 1 ? 'person' : 'people'} liked this`}>
+                    <HeartIcon filled />{reactions.likes}
+                  </span>
+                )}
+                {reactions.saves > 0 && (
+                  <span title={`${reactions.saves} ${reactions.saves === 1 ? 'person' : 'people'} saved this cafe`}>
+                    <BookmarkIcon filled />{reactions.saves}
+                  </span>
+                )}
+              </span>
+            )}
             {confirming ? (
               <>
                 <span className="muted confirm-text">Delete this visit?</span>

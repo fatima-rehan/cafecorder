@@ -51,9 +51,7 @@ export default function AuthPage({ initialMode = 'login', onAuthed, onBrowse, on
       <section className="auth-panel">
         <img className="auth-cup" src={CUP} alt="" />
         <h1>{signup ? 'Start your cafe logbook' : 'Welcome back'}</h1>
-        <p className="muted auth-sub">
-          {signup ? 'Log every cup. Keep your notes private or share them with the city.' : 'Log in to see your visits.'}
-        </p>
+        {!signup && <p className="muted auth-sub">Log in to see your visits.</p>}
 
         <div className="segmented auth-switch" role="group" aria-label="Log in or sign up">
           <button className={!signup ? 'active' : ''} onClick={() => switchMode('login')}>Log in</button>

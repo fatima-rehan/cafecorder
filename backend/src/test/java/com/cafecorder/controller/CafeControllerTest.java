@@ -51,7 +51,7 @@ class CafeControllerTest {
             LocalDate.of(2026, 9, 1), "Oat flat white", new BigDecimal("5.75"), 5, true,
             true, true, Seating.GOOD, "No restrictions", NoiseLevel.MODERATE, null, true,
             List.of(new ExtraItem("Almond croissant", new BigDecimal("4.25"))), new BigDecimal("10.00"),
-            "1 Queen St E", "Toronto", 43.65, -79.38, List.of(CafeKind.MATCHA), true, null);
+            "1 Queen St E", "Toronto", 43.65, -79.38, List.of(CafeKind.MATCHA), true, null, null, false);
 
     @Test
     void visitsNeedAToken() throws Exception {
@@ -128,7 +128,7 @@ class CafeControllerTest {
                          "order":"Americano","price":4.10,"rating":4,"studySession":true}
                         """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.studyDetailsComplete").value("study sessions need seating and noise level"));
+                .andExpect(jsonPath("$.errors.studyDetailsComplete").value("work sessions need seating and noise level"));
 
         verifyNoInteractions(service);
     }

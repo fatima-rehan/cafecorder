@@ -3,9 +3,11 @@ package com.cafecorder.service;
 import com.cafecorder.dto.FeedDtos.FeedItem;
 import com.cafecorder.dto.FeedDtos.MapCafe;
 import com.cafecorder.dto.FeedDtos.TopCafe;
+import com.cafecorder.exception.VisitNotFoundException;
 import com.cafecorder.model.Cafe;
 import com.cafecorder.model.CafeKind;
 import com.cafecorder.repository.CafeRepository;
+import com.cafecorder.repository.CafeRepository.TopCafeView;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -13,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-
 import static org.springframework.data.domain.Sort.Direction.DESC;
 
 // The public side: everyone's shared visits
@@ -29,10 +30,12 @@ public class FeedService {
 
     private final CafeRepository repository;
     private final LikeService likes;
+    private final SavedCafeService saves;
 
-    public FeedService(CafeRepository repository, LikeService likes) {
+    public FeedService(CafeRepository repository, LikeService likes, SavedCafeService saves) {
         this.repository = repository;
         this.likes = likes;
+        this.saves = saves;
     }
 
     // page 0 is the newest (or best) 30; the frontend asks for the next page with "Load more"
@@ -57,9 +60,21 @@ public class FeedService {
         return visits.stream().map(c -> FeedItem.from(c, likes.getOrDefault(c.getId(), 0L))).toList();
     }
 
+    // one shared post, for opening a top cafe; private visits look the same as missing ones
+    public FeedItem post(Long id) {
+        Cafe visit = repository.findByIdAndSharedTrue(id).orElseThrow(() -> new VisitNotFoundException(id));
+        return FeedItem.from(visit, likes.counts(List.of(id)).getOrDefault(id, 0L));
+    }
+
+    // likes are added up in the query; saves come in one more query for the whole list
     public List<TopCafe> topCafes(FeedSort sort, CafeKind kind, String city) {
-        return repository.findTopCafes(nameOf(kind), trimToNull(city), sort.name(), TOP_CAFES).stream()
-                .map(TopCafe::from).toList();
+        List<TopCafeView> top = repository.findTopCafes(nameOf(kind), trimToNull(city), sort.name(), TOP_CAFES);
+        Map<String, Long> saveCounts = saves.counts(top.stream().map(FeedService::keyOf).toList());
+        return top.stream().map(v -> TopCafe.from(v, saveCounts.getOrDefault(keyOf(v), 0L))).toList();
+    }
+
+    private static String keyOf(TopCafeView v) {
+        return SavedCafeService.key(v.getName(), v.getNeighbourhood());
     }
 
     public List<MapCafe> mapCafes(CafeKind kind, String city) {

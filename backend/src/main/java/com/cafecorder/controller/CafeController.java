@@ -1,5 +1,6 @@
 package com.cafecorder.controller;
 
+import com.cafecorder.dto.Reactions;
 import com.cafecorder.dto.SortOption;
 import com.cafecorder.dto.VisitRequest;
 import com.cafecorder.dto.VisitResponse;
@@ -39,6 +40,11 @@ public class CafeController {
     @GetMapping("/{id}")
     public VisitResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.get(CurrentUser.id(jwt), id);
+    }
+
+    @GetMapping("/{id}/reactions")
+    public Reactions reactions(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.reactions(CurrentUser.id(jwt), id);
     }
 
     @GetMapping("/stats")

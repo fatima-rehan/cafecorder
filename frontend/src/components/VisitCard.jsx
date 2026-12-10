@@ -24,7 +24,7 @@ export default function VisitCard({ visit, onOpen, onEdit, onDelete }) {
               {visit.shared === false && <span className="private-tag">Private</span>}
             </p>
           </div>
-          <span className="price">{money.format(visit.total ?? visit.price)}</span>
+          {(visit.total ?? visit.price) != null && <span className="price">{money.format(visit.total ?? visit.price)}</span>}
         </header>
 
         <p className="order">{[visit.order, ...(visit.extras ?? []).map((x) => x.name)].join(' + ')}</p>

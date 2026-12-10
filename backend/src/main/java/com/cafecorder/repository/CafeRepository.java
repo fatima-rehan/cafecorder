@@ -91,7 +91,7 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
 
     // Native SQL because JPQL has no array_agg/FILTER. Groups visits into cafes (name + neighbourhood,
     // ignoring case), ranks by average rating then visit count, and picks the best-rated photo as the cover.
-    // sort = 'RECENT' puts the cafes with the latest visit first instead.
+    // sort = 'RECENT' puts the cafes with the latest visit first instead. likes add up every visit's likes.
     @Query(value = """
             select min(c.name)          as "name",
                    min(c.neighbourhood) as "neighbourhood",
@@ -101,8 +101,11 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                    (array_agg(coalesce('/api/photos/' || c.photo_key || '/thumb', c.photo_url)
                               order by c.rating desc, c.visit_date desc)
                       filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto",
-                   (array_agg(c.id order by c.rating desc, c.visit_date desc))[1] as "visitId"
+                   (array_agg(c.id order by c.rating desc, c.visit_date desc))[1] as "visitId",
+                   cast(coalesce(sum(l.likes), 0) as bigint) as "likes",
+                   string_agg(cast(c.id as varchar), ',') as "visitIds"
             from cafe_visits c
+            left join (select visit_id, count(*) as likes from visit_likes group by visit_id) l on l.visit_id = c.id
             where c.shared = true and c.rating > 0
               and (cast(:city as varchar) is null or lower(trim(c.city)) = lower(trim(cast(:city as varchar))))
             group by lower(c.name), lower(c.neighbourhood)
@@ -124,6 +127,10 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
         String getCoverPhoto();
         // its best-rated visit, so the cafe can be saved to a "want to go" list
         Long getVisitId();
+        // every like on the cafe's shared visits
+        Long getLikes();
+        // all of those visits, comma separated, so the page can tell if you liked any of them
+        String getVisitIds();
     }
 
     // Map pins: shared visits that have coordinates, one row per cafe (name + address, ignoring case)

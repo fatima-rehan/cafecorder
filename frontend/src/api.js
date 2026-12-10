@@ -71,6 +71,7 @@ export const api = {
   visits: {
     list: (neighbourhood, kind, sort) => request(`/visits?${query({ sort, neighbourhood, kind })}`),
     stats: () => request('/visits/stats'),
+    reactions: (id) => request(`/visits/${id}/reactions`),
     neighbourhoods: () => request('/visits/neighbourhoods'),
     create: (visit) => request('/visits', { method: 'POST', body: visit }),
     update: (id, visit) => request(`/visits/${id}`, { method: 'PUT', body: visit }),
@@ -78,6 +79,7 @@ export const api = {
   },
   feed: {
     photos: (sort, kind, city, page = 0) => request(`/feed/photos?${query({ sort, kind, city, page })}`, { open: true }),
+    post: (id) => request(`/feed/visits/${id}`, { open: true }),
     topCafes: (sort, kind, city) => request(`/feed/top-cafes?${query({ sort, kind, city })}`, { open: true }),
     map: (kind, city) => request(`/feed/map?${query({ kind, city })}`, { open: true }),
     cities: () => request('/feed/cities', { open: true }),

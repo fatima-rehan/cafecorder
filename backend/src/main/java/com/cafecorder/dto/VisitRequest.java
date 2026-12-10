@@ -20,8 +20,8 @@ public record VisitRequest(
         @NotBlank @Size(max = 120) String neighbourhood,
         @NotNull @PastOrPresent LocalDate visitDate,
         @NotBlank @Size(max = 200) String order,
-        // matches NUMERIC(7,2): up to 99999.99
-        @NotNull @DecimalMin("0.00") @Digits(integer = 5, fraction = 2) BigDecimal price,
+        // optional; matches NUMERIC(7,2): up to 99999.99
+        @DecimalMin("0.00") @Digits(integer = 5, fraction = 2) BigDecimal price,
         @NotNull @Min(0) @Max(5) Integer rating,
         // Boolean, not boolean: Jackson 3 rejects a missing primitive, and missing should just mean "no"
         Boolean studySession,
@@ -50,10 +50,22 @@ public record VisitRequest(
         // optional tags like MATCHA; an unknown name is a 400 from the JSON parser
         Set<CafeKind> kinds,
         // null counts as true, like shared
-        Boolean showName
+        Boolean showName,
+        // optional; private unless shareNotes is true (null counts as false)
+        @Size(max = 1000) String notes,
+        Boolean shareNotes
 ) {
+    public boolean notesShared() {
+        return Boolean.TRUE.equals(shareNotes);
+    }
+
     public boolean nameShown() {
         return !Boolean.FALSE.equals(showName);
+    }
+
+    // blank notes are stored as none
+    public String notesOrNull() {
+        return notes == null || notes.isBlank() ? null : notes.strip();
     }
 
     public Set<CafeKind> kindsOrEmpty() {
@@ -78,9 +90,9 @@ public record VisitRequest(
         return Boolean.TRUE.equals(studySession);
     }
 
-    // Cross-field rule: a study session needs seating and noise level, a regular visit doesn't.
+    // Cross-field rule: a work session needs seating and noise level, a regular visit doesn't.
     // Shows up in the errors map as "studyDetailsComplete".
-    @AssertTrue(message = "study sessions need seating and noise level")
+    @AssertTrue(message = "work sessions need seating and noise level")
     public boolean isStudyDetailsComplete() {
         return !study() || (seating != null && noiseLevel != null);
     }

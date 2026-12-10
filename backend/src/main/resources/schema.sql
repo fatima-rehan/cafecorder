@@ -37,6 +37,11 @@ ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS shared BOOLEAN NOT NULL DEFAULT
 CREATE INDEX IF NOT EXISTS idx_cafe_visits_feed ON cafe_visits (shared, visit_date DESC);
 -- false posts the visit without your name on it
 ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS show_name BOOLEAN NOT NULL DEFAULT TRUE;
+-- your own notes on a visit; only on the feed if share_notes is on
+ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);
+ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS share_notes BOOLEAN NOT NULL DEFAULT FALSE;
+-- price is optional
+ALTER TABLE cafe_visits ALTER COLUMN price DROP NOT NULL;
 
 -- Where the cafe is. Coordinates come from geocoding the address once, when it's saved.
 ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS address VARCHAR(200);

@@ -7,8 +7,11 @@ import com.cafecorder.dto.FeedDtos.FeedItem;
 import com.cafecorder.dto.FeedDtos.MapCafe;
 import com.cafecorder.dto.FeedDtos.TopCafe;
 import com.cafecorder.exception.EmailTakenException;
+import com.cafecorder.exception.VisitNotFoundException;
 import com.cafecorder.service.AuthService;
 import com.cafecorder.model.CafeKind;
+import com.cafecorder.model.NoiseLevel;
+import com.cafecorder.model.Seating;
 import com.cafecorder.service.FeedService;
 import com.cafecorder.service.FeedService.FeedSort;
 import com.cafecorder.service.PhotoStore;
@@ -68,7 +71,7 @@ class PublicEndpointsTest {
         when(feed.photos(FeedSort.TOP, null, null, 0)).thenReturn(List.of(new FeedItem(3L, "18Feet", "Queen West",
                 LocalDate.of(2026, 9, 26), "Dalgona matcha", new BigDecimal("6.50"), List.of(),
                 new BigDecimal("6.50"), 5, "/api/photos/abc", true, "Fatima", null, null, List.of(CafeKind.MATCHA),
-                "/api/photos/abc/thumb", 4)));
+                "/api/photos/abc/thumb", 4, null, null, null, null, null, null)));
 
         mvc.perform(get("/api/feed/photos").param("sort", "TOP"))
                 .andExpect(status().isOk())
@@ -77,6 +80,22 @@ class PublicEndpointsTest {
                 .andExpect(jsonPath("$[0].thumbUrl").value("/api/photos/abc/thumb"))
                 .andExpect(jsonPath("$[0].likes").value(4))
                 .andExpect(jsonPath("$[0].email").doesNotExist());
+    }
+
+    @Test
+    void guestsCanOpenOneSharedPostWithItsLikes() throws Exception {
+        when(feed.post(3L)).thenReturn(new FeedItem(3L, "18Feet", "Queen West",
+                LocalDate.of(2026, 9, 26), "Dalgona matcha", new BigDecimal("6.50"), List.of(),
+                new BigDecimal("6.50"), 5, null, true, "Fatima", null, null, List.of(CafeKind.MATCHA), null, 2, "yumm!",
+                true, true, Seating.GOOD, null, NoiseLevel.QUIET));
+        when(feed.post(4L)).thenThrow(new VisitNotFoundException(4L));
+
+        mvc.perform(get("/api/feed/visits/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.likes").value(2))
+                .andExpect(jsonPath("$.notes").value("yumm!"))
+                .andExpect(jsonPath("$.seating").value("GOOD"));
+        mvc.perform(get("/api/feed/visits/4")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -145,7 +164,7 @@ class PublicEndpointsTest {
     @Test
     void topCafesAreOpenToEveryone() throws Exception {
         when(feed.topCafes(FeedSort.RECENT, null, null))
-                .thenReturn(List.of(new TopCafe("18Feet", "Queen West", "Toronto", 4.8, 5, null, 3L)));
+                .thenReturn(List.of(new TopCafe("18Feet", "Queen West", "Toronto", 4.8, 5, null, 3L, 2, 1, List.of(3L))));
 
         mvc.perform(get("/api/feed/top-cafes").param("sort", "RECENT"))
                 .andExpect(status().isOk())
