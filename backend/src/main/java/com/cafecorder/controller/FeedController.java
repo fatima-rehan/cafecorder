@@ -34,6 +34,12 @@ public class FeedController {
         return feed.photos(sort, kind, city, page);
     }
 
+    // GET /api/feed/visits?ids=3,26 : all the posts behind one top cafe card
+    @GetMapping("/visits")
+    public List<FeedItem> posts(@RequestParam List<Long> ids) {
+        return feed.posts(ids);
+    }
+
     @GetMapping("/visits/{id}")
     public FeedItem post(@PathVariable Long id) {
         return feed.post(id);

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, assetUrl, cafeKey } from '../api.js'
 import { photoFor } from '../drinkArt.js'
-import { formatPlace } from '../format.js'
+import { formatPlace, formatRating } from '../format.js'
 import { KINDS, kindLabel } from '../kinds.js'
 import CafeMap from './CafeMap.jsx'
+import CafeVisits from './CafeVisits.jsx'
 import GalleryGrid from './GalleryGrid.jsx'
 import { BookmarkIcon, HeartIcon } from './Icons.jsx'
 import Rating from './Rating.jsx'
@@ -49,6 +50,8 @@ export default function Explore({ signedIn, onSignUp }) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [mapCafes, setMapCafes] = useState(null)
   const [viewing, setViewing] = useState(null)
+  // { cafe, visits } while a top cafe's posts are open; hidden (not closed) while one of them is viewed
+  const [cafeView, setCafeView] = useState(null)
   const [error, setError] = useState('')
 
   // the city filter only matters once there's more than one city to pick from
@@ -146,6 +149,7 @@ export default function Explore({ signedIn, onSignUp }) {
       const bump = (v) => (v.id === visit.id ? { ...v, likes: (v.likes ?? 0) + (on ? 1 : -1) } : v)
       setPhotos((list) => list?.map(bump))
       setViewing((v) => v && bump(v))
+      setCafeView((v) => v?.visits ? { ...v, visits: v.visits.map(bump) } : v)
       setTopCafes((list) => list?.map((c) => (postsOf(c).includes(visit.id) ? { ...c, likes: (c.likes ?? 0) + (on ? 1 : -1) } : c)))
     }
     change(!wasLiked)
@@ -169,11 +173,16 @@ export default function Explore({ signedIn, onSignUp }) {
     return Promise.all(mine.map((id) => toggleLike({ id })))
   }
 
-  // a top cafe opens its best-rated post, which carries the like count
-  async function openPost(visitId) {
+  // a top cafe or map pin with one post opens it; with more it opens tiles of all of them
+  async function openCafe(c) {
+    const ids = postsOf(c)
     try {
-      setViewing(await api.feed.post(visitId))
+      if (ids.length <= 1) return setViewing(await api.feed.post(ids[0]))
+      setCafeView({ cafe: c, visits: null })
+      const visits = await api.feed.posts(ids)
+      setCafeView((v) => v?.cafe === c ? { cafe: c, visits } : v)
     } catch {
+      setCafeView(null)
       setError("Couldn't open that cafe. Try again.")
     }
   }
@@ -258,21 +267,21 @@ export default function Explore({ signedIn, onSignUp }) {
               <li
                 key={`${c.name}|${c.neighbourhood}`}
                 className={`leader${c.visitId != null ? ' openable' : ''}`}
-                onClick={() => c.visitId != null && openPost(c.visitId)}
+                onClick={() => c.visitId != null && openCafe(c)}
               >
                 <span className="leader-rank" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
                 <img className="leader-photo" src={assetUrl(c.coverPhoto) || photoFor({ order: '' })} alt="" loading="lazy" />
                 <div className="leader-text">
                   <h3>
                     {c.visitId != null
-                      ? <button className="leader-open" onClick={(e) => { e.stopPropagation(); openPost(c.visitId) }}>{c.name}</button>
+                      ? <button className="leader-open" onClick={(e) => { e.stopPropagation(); openCafe(c) }}>{c.name}</button>
                       : c.name}
                   </h3>
                   <p className="muted">{formatPlace(c)}</p>
                   <div className="leader-score">
                     <Rating value={Math.round(c.averageRating)} />
                     <span className="muted">
-                      {c.averageRating.toFixed(1)} · {c.visits} {c.visits === 1 ? 'visit' : 'visits'}
+                      {formatRating(c.averageRating)} · {c.visits} {c.visits === 1 ? 'visit' : 'visits'}
                     </span>
                   </div>
                 </div>
@@ -344,8 +353,17 @@ export default function Explore({ signedIn, onSignUp }) {
               No {spots} on the map{inCity} yet. Add an address when you log a visit to pin it here.
             </p>
           )}
-          <CafeMap cafes={mapCafes ?? []} />
+          <CafeMap cafes={mapCafes ?? []} onOpenCafe={openCafe} />
         </>
+      )}
+
+      {cafeView && !viewing && (
+        <CafeVisits
+          cafe={cafeView.cafe}
+          visits={cafeView.visits}
+          onOpen={setViewing}
+          onClose={() => setCafeView(null)}
+        />
       )}
 
       {viewing && (

@@ -59,6 +59,7 @@ controller  ->  service  ->  repository
 | GET | `/api/visits/neighbourhoods` | Neighbourhoods I've visited |
 | GET | `/api/feed/photos` | Public feed (`?sort=RECENT\|TOP`) |
 | GET | `/api/feed/visits/{id}` | One shared post with its like count |
+| GET | `/api/feed/visits?ids=3,26` | All the shared posts behind one top cafe card |
 | GET | `/api/feed/top-cafes` | Top cafes (`?sort=TOP\|RECENT`) |
 | GET | `/api/feed/map` | Shared cafes with coordinates, for the map |
 | GET | `/api/likes` | Ids of the posts I've liked |

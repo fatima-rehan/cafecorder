@@ -187,7 +187,7 @@ class PublicEndpointsTest {
     @Test
     void mapPinsAreOpenToEveryone() throws Exception {
         when(feed.mapCafes(null, null)).thenReturn(List.of(
-                new MapCafe("18Feet", "1 Queen St W, Toronto", "Toronto", 43.65, -79.38, 3, 4.7, null)));
+                new MapCafe("18Feet", "1 Queen St W, Toronto", "Toronto", 43.65, -79.38, 3, 4.7, null, List.of(3L, 26L, 40L))));
 
         mvc.perform(get("/api/feed/map"))
                 .andExpect(status().isOk())

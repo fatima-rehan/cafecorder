@@ -47,13 +47,19 @@ public final class FeedDtos {
     // One pin on the map: every shared visit to the same cafe (name + address) rolled into one.
     // averageRating is null when none of the visits were rated.
     public record MapCafe(String name, String address, String city, double latitude, double longitude, long visits,
-                          Double averageRating, String coverPhoto) {
+                          Double averageRating, String coverPhoto, List<Long> visitIds) {
         public static MapCafe from(MapCafeView v) {
             Double rating = v.getAverageRating() == null ? null
                     : v.getAverageRating().setScale(1, RoundingMode.HALF_UP).doubleValue();
             return new MapCafe(v.getName(), v.getAddress(), v.getCity(), v.getLatitude(), v.getLongitude(), v.getVisits(),
-                    rating, v.getCoverPhoto());
+                    rating, v.getCoverPhoto(), ids(v.getVisitIds()));
         }
+    }
+
+    // "3,26" -> [3, 26]
+    private static List<Long> ids(String commaSeparated) {
+        return commaSeparated == null ? List.of()
+                : Arrays.stream(commaSeparated.split(",")).map(Long::valueOf).toList();
     }
 
     // city is null when none of the visits had one; likes add up all its visits, saves count everyone's list.
@@ -61,12 +67,10 @@ public final class FeedDtos {
     public record TopCafe(String name, String neighbourhood, String city, double averageRating, long visits,
                           String coverPhoto, Long visitId, long likes, long saves, List<Long> visitIds) {
         public static TopCafe from(TopCafeView v, long saves) {
-            List<Long> ids = v.getVisitIds() == null ? List.of()
-                    : Arrays.stream(v.getVisitIds().split(",")).map(Long::valueOf).toList();
             return new TopCafe(v.getName(), v.getNeighbourhood(), v.getCity(),
                     v.getAverageRating().setScale(1, RoundingMode.HALF_UP).doubleValue(),
                     v.getVisits(), v.getCoverPhoto(), v.getVisitId(),
-                    v.getLikes() == null ? 0 : v.getLikes(), saves, ids);
+                    v.getLikes() == null ? 0 : v.getLikes(), saves, ids(v.getVisitIds()));
         }
     }
 }

@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+
 import static org.springframework.data.domain.Sort.Direction.DESC;
 
 // The public side: everyone's shared visits
@@ -27,6 +29,7 @@ public class FeedService {
     static final int PAGE_SIZE = 30;
     static final int TOP_CAFES = 12;
     static final int MAP_PINS = 500;
+    static final int CAFE_POSTS = 60;
 
     private final CafeRepository repository;
     private final LikeService likes;
@@ -64,6 +67,20 @@ public class FeedService {
     public FeedItem post(Long id) {
         Cafe visit = repository.findByIdAndSharedTrue(id).orElseThrow(() -> new VisitNotFoundException(id));
         return FeedItem.from(visit, likes.counts(List.of(id)).getOrDefault(id, 0L));
+    }
+
+    // every post behind a top cafe card, in the order asked (the card lists them best-rated first).
+    // Private or missing ones are skipped; at most CAFE_POSTS so a long list can't make a huge query.
+    public List<FeedItem> posts(List<Long> ids) {
+        List<Long> asked = ids.stream().distinct().limit(CAFE_POSTS).toList();
+        if (asked.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Cafe> found = repository.findByIdInAndSharedTrue(asked).stream()
+                .collect(Collectors.toMap(Cafe::getId, c -> c));
+        Map<Long, Long> likes = this.likes.counts(found.keySet());
+        return asked.stream().filter(found::containsKey)
+                .map(id -> FeedItem.from(found.get(id), likes.getOrDefault(id, 0L))).toList();
     }
 
     // likes are added up in the query; saves come in one more query for the whole list

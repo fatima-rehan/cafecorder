@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { assetUrl } from '../api.js'
 import { photoFor } from '../drinkArt.js'
-import { formatDate } from '../format.js'
+import { formatDate, formatRating } from '../format.js'
 
 // Pins are inline SVG (divIcon), so there are no marker image files for the bundler to lose
 // Same hex values as the theme variables in styles.css, since an SVG string can't read CSS vars
@@ -31,7 +31,7 @@ function el(tag, className, text) {
   return node
 }
 
-function popupFor(cafe, onOpenVisit) {
+function popupFor(cafe, onOpenVisit, onOpenCafe) {
   const box = el('div', 'map-popup')
   const img = el('img')
   img.src = assetUrl(cafe.coverPhoto) || photoFor({ order: cafe.name })
@@ -39,7 +39,7 @@ function popupFor(cafe, onOpenVisit) {
   box.append(img, el('strong', null, cafe.name))
   const where = [cafe.address, cafe.city].filter(Boolean).join(', ')
   if (where) box.append(el('span', 'muted', where))
-  const score = cafe.averageRating != null ? `${cafe.averageRating.toFixed(1)}/5 · ` : ''
+  const score = cafe.averageRating != null ? `${formatRating(cafe.averageRating)} · ` : ''
   box.append(el('span', 'muted', `${score}${cafe.visits} ${cafe.visits === 1 ? 'visit' : 'visits'}`))
   if (onOpenVisit && cafe.visitList) {
     const list = el('div', 'map-popup-visits')
@@ -51,16 +51,26 @@ function popupFor(cafe, onOpenVisit) {
     }
     box.append(list)
   }
+  if (onOpenCafe && cafe.visitIds?.length) {
+    const view = el('button', 'map-popup-view', cafe.visitIds.length === 1 ? 'View' : `View all ${cafe.visitIds.length}`)
+    view.type = 'button'
+    view.addEventListener('click', () => onOpenCafe(cafe))
+    box.append(view)
+  }
   return box
 }
 
 // Cafes as pins, plus your own location if you allow it.
 // locateOnOpen=false keeps the view on the cafes until "Near me" is pressed.
-export default function CafeMap({ cafes, label = 'Map of shared cafes', locateOnOpen = true, onOpenVisit }) {
+// onOpenVisit lists your own visits in the popup; onOpenCafe adds a View button for a shared pin.
+export default function CafeMap({ cafes, label = 'Map of shared cafes', locateOnOpen = true, onOpenVisit, onOpenCafe }) {
   const boxRef = useRef(null)
   const mapRef = useRef(null)
   const cafeLayer = useRef(null)
   const youMarker = useRef(null)
+  // a ref so a new function on every parent render doesn't rebuild the pins and reset the view
+  const openCafe = useRef(onOpenCafe)
+  openCafe.current = onOpenCafe
   const [locating, setLocating] = useState(false)
   const [locationNote, setLocationNote] = useState('')
 
@@ -87,7 +97,11 @@ export default function CafeMap({ cafes, label = 'Map of shared cafes', locateOn
     layer.clearLayers()
     for (const cafe of cafes) {
       L.marker([cafe.latitude, cafe.longitude], { icon: cafeIcon, title: cafe.name })
-        .bindPopup(() => popupFor(cafe, onOpenVisit), { minWidth: 200 })
+        .bindPopup(() => popupFor(cafe, onOpenVisit, openCafe.current && ((c) => openCafe.current(c))), {
+          minWidth: 200,
+          // keep the popup's close button clear of the "Near me" button in the top corner
+          autoPanPaddingTopLeft: [20, 70],
+        })
         .addTo(layer)
     }
     // without your location, frame all the pins

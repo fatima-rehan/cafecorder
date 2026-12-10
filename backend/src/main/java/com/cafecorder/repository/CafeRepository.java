@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -59,6 +60,10 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
 
     // any shared visit, for saving its cafe to a "want to go" list
     Optional<Cafe> findByIdAndSharedTrue(Long id);
+
+    // the posts behind one top cafe card
+    @EntityGraph(attributePaths = "user")
+    List<Cafe> findByIdInAndSharedTrue(Collection<Long> ids);
 
     @Query("select c.id from Cafe c where c.user.id = :userId")
     List<Long> findIdsByUserId(@Param("userId") Long userId);
@@ -148,7 +153,8 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                    avg(c.rating) filter (where c.rating > 0) as "averageRating",
                    (array_agg(coalesce('/api/photos/' || c.photo_key || '/thumb', c.photo_url)
                               order by c.rating desc, c.visit_date desc)
-                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto"
+                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto",
+                   string_agg(cast(c.id as varchar), ',' order by c.rating desc, c.visit_date desc) as "visitIds"
             from cafe_visits c
             where c.shared = true and c.latitude is not null and c.longitude is not null
               and (cast(:city as varchar) is null or lower(trim(c.city)) = lower(trim(cast(:city as varchar))))
@@ -168,5 +174,7 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
         Long getVisits();
         BigDecimal getAverageRating();
         String getCoverPhoto();
+        // the pin's visits, best-rated first and comma separated, so the popup can open them
+        String getVisitIds();
     }
 }

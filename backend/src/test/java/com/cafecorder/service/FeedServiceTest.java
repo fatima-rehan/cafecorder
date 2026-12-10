@@ -133,6 +133,22 @@ class FeedServiceTest {
     }
 
     @Test
+    void aTopCafeOpensAllItsPostsInTheCardsOrderSkippingPrivateOnes() {
+        Cafe best = new Cafe("18 Feet", "TMU", LocalDate.of(2026, 8, 3), "Matcha", BigDecimal.TEN, 5);
+        Cafe other = new Cafe("18 Feet", "TMU", LocalDate.of(2026, 9, 1), "Latte", BigDecimal.TEN, 4);
+        ReflectionTestUtils.setField(best, "id", 3L);
+        ReflectionTestUtils.setField(other, "id", 26L);
+        when(repository.findByIdInAndSharedTrue(List.of(3L, 26L, 40L))).thenReturn(List.of(other, best));
+        when(likes.counts(any())).thenReturn(Map.of(26L, 2L));
+
+        List<FeedItem> posts = feed.posts(List.of(3L, 26L, 40L, 3L));
+
+        assertThat(posts).extracting(FeedItem::id).containsExactly(3L, 26L);
+        assertThat(posts).extracting(FeedItem::likes).containsExactly(0L, 2L);
+        assertThat(feed.posts(List.of())).isEmpty();
+    }
+
+    @Test
     void openingOnePostBringsItsLikeCountAndAPrivateOneIsNotFound() {
         Cafe shared = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4);
         ReflectionTestUtils.setField(shared, "id", 5L);

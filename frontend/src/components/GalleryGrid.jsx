@@ -1,8 +1,9 @@
 import { photoFor } from '../drinkArt.js'
-import { formatPlace } from '../format.js'
+import { formatDate, formatPlace } from '../format.js'
 
-// showAuthor and showLikes are for the public feed; your own gallery shows likes only once a visit is opened
-export default function GalleryGrid({ visits, onOpen, showAuthor = false, showLikes = false }) {
+// showAuthor and showLikes are for the public feed; your own gallery shows likes only once a visit is opened.
+// byOrder captions each tile with the order instead of the cafe, for tiles that are all the same cafe.
+export default function GalleryGrid({ visits, onOpen, showAuthor = false, showLikes = false, byOrder = false }) {
   return (
     <section className="gallery">
       {visits.map((v) => (
@@ -14,8 +15,12 @@ export default function GalleryGrid({ visits, onOpen, showAuthor = false, showLi
           </span>
           {showLikes && v.likes > 0 && <span className="tile-likes" aria-label={`${v.likes} likes`}>♥ {v.likes}</span>}
           <span className="tile-caption">
-            <strong>{v.name}</strong>
-            <span>{showAuthor && v.author ? `${formatPlace(v)} · ${v.author}` : formatPlace(v)}</span>
+            <strong>{byOrder ? v.order : v.name}</strong>
+            <span>
+              {byOrder
+                ? formatDate(v.visitDate) + (showAuthor && v.author ? ` · ${v.author}` : '')
+                : showAuthor && v.author ? `${formatPlace(v)} · ${v.author}` : formatPlace(v)}
+            </span>
           </span>
         </button>
       ))}

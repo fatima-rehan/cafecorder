@@ -1,11 +1,11 @@
-import { money } from '../format.js'
+import { formatRating, money } from '../format.js'
 
 export default function StatsBar({ stats }) {
   const tiles = [
     { label: 'Visits', value: stats?.visits ?? '–' },
     { label: 'Cafes', value: stats?.uniqueCafes ?? '–' },
     { label: 'Total spent', value: stats ? money.format(stats.totalSpent) : '–' },
-    { label: 'Avg rating', value: stats?.averageRating != null ? stats.averageRating.toFixed(1) : '–' },
+    { label: 'Avg rating', value: stats?.averageRating != null ? formatRating(stats.averageRating) : '–' },
   ]
 
   return (

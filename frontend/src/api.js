@@ -82,6 +82,7 @@ export const api = {
   feed: {
     photos: (sort, kind, city, page = 0) => request(`/feed/photos?${query({ sort, kind, city, page })}`, { open: true }),
     post: (id) => request(`/feed/visits/${id}`, { open: true }),
+    posts: (ids) => request(`/feed/visits?ids=${ids.join(',')}`, { open: true }),
     topCafes: (sort, kind, city) => request(`/feed/top-cafes?${query({ sort, kind, city })}`, { open: true }),
     map: (kind, city) => request(`/feed/map?${query({ kind, city })}`, { open: true }),
     cities: () => request('/feed/cities', { open: true }),
