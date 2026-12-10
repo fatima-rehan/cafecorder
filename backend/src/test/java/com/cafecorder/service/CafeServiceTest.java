@@ -48,6 +48,9 @@ class CafeServiceTest {
     @Mock
     private Geocoder geocoder;
 
+    @Mock
+    private PhotoStore photos;
+
     @InjectMocks
     private CafeService service;
 
@@ -181,6 +184,75 @@ class CafeServiceTest {
         assertThat(result.shared()).as("shared defaults to true when not sent").isTrue();
         assertThat(result.kinds()).containsExactly(CafeKind.TEA_HOUSE);
         assertThat(result.showName()).isFalse();
+    }
+
+    private VisitRequest visitWithPhoto(String photoUrl) {
+        return new VisitRequest("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado",
+                new BigDecimal("4.50"), 4, false, null, null, null, null, null, photoUrl, true, null, null, null, null,
+                null, null, null);
+    }
+
+    private Cafe visitWithStoredPhoto(String key) {
+        Cafe existing = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 10), "Cortado", BigDecimal.ONE, 4);
+        existing.setPhoto(key, null);
+        when(repository.findByIdAndUserId(5L, ME)).thenReturn(Optional.of(existing));
+        return existing;
+    }
+
+    @Test
+    void anUploadIsStoredSeparatelyAndOnlyItsLinksComeBack() {
+        when(users.getReferenceById(ME)).thenReturn(me);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(photos.save("data:image/jpeg;base64,AAAA")).thenReturn("k1");
+
+        VisitResponse result = service.create(ME, visitWithPhoto("data:image/jpeg;base64,AAAA"));
+
+        assertThat(result.photoUrl()).isEqualTo("/api/photos/k1");
+        assertThat(result.thumbUrl()).isEqualTo("/api/photos/k1/thumb");
+    }
+
+    @Test
+    void sendingBackTheSamePhotoLinkKeepsItWithoutStoringItAgain() {
+        Cafe existing = visitWithStoredPhoto("k1");
+
+        service.update(ME, 5L, visitWithPhoto("/api/photos/k1"));
+
+        assertThat(existing.getPhotoKey()).isEqualTo("k1");
+        verifyNoInteractions(photos);
+    }
+
+    @Test
+    void replacingOrRemovingAPhotoDeletesTheOldOne() {
+        Cafe existing = visitWithStoredPhoto("k1");
+        when(photos.save(any())).thenReturn("k2");
+
+        service.update(ME, 5L, visitWithPhoto("data:image/jpeg;base64,BBBB"));
+        assertThat(existing.getPhotoKey()).isEqualTo("k2");
+        verify(photos).delete("k1");
+
+        service.update(ME, 5L, visitWithPhoto(""));
+        assertThat(existing.getPhotoKey()).isNull();
+        verify(photos).delete("k2");
+    }
+
+    @Test
+    void someoneElsesPhotoLinkIsIgnored() {
+        Cafe existing = visitWithStoredPhoto(null);
+
+        service.update(ME, 5L, visitWithPhoto("/api/photos/theirs"));
+
+        assertThat(existing.getPhotoKey()).isNull();
+        verifyNoInteractions(photos);
+    }
+
+    @Test
+    void deletingAVisitDeletesItsPhoto() {
+        Cafe existing = visitWithStoredPhoto("k1");
+
+        service.delete(ME, 5L);
+
+        verify(repository).delete(existing);
+        verify(photos).delete("k1");
     }
 
     @Test

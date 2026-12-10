@@ -11,11 +11,14 @@ import com.cafecorder.service.AuthService;
 import com.cafecorder.model.CafeKind;
 import com.cafecorder.service.FeedService;
 import com.cafecorder.service.FeedService.FeedSort;
+import com.cafecorder.service.PhotoStore;
+import com.cafecorder.service.PhotoStore.Image;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -32,12 +36,13 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Sign up, log in and the public feed work without a token; /me doesn't
-@WebMvcTest({AuthController.class, FeedController.class, HealthController.class})
+@WebMvcTest({AuthController.class, FeedController.class, HealthController.class, PhotoController.class})
 @Import(SecurityConfig.class)
 @TestPropertySource(properties = "app.jwt.secret=test-secret-that-is-definitely-32-bytes-long")
 class PublicEndpointsTest {
@@ -51,25 +56,53 @@ class PublicEndpointsTest {
     @MockitoBean
     private FeedService feed;
 
+    @MockitoBean
+    private PhotoStore photos;
+
+    @MockitoBean
+    private JdbcTemplate jdbc;
+
     @Test
     void feedPhotosAreOpenToEveryoneAndShowPriceButNoEmail() throws Exception {
         when(feed.photos(FeedSort.TOP, null, null, 0)).thenReturn(List.of(new FeedItem(3L, "18Feet", "Queen West",
                 LocalDate.of(2026, 9, 26), "Dalgona matcha", new BigDecimal("6.50"), List.of(),
-                new BigDecimal("6.50"), 5, null, true, "Fatima", null, null, List.of(CafeKind.MATCHA))));
+                new BigDecimal("6.50"), 5, "/api/photos/abc", true, "Fatima", null, null, List.of(CafeKind.MATCHA),
+                "/api/photos/abc/thumb")));
 
         mvc.perform(get("/api/feed/photos").param("sort", "TOP"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].author").value("Fatima"))
                 .andExpect(jsonPath("$[0].price").value(6.50))
+                .andExpect(jsonPath("$[0].thumbUrl").value("/api/photos/abc/thumb"))
                 .andExpect(jsonPath("$[0].email").doesNotExist());
     }
 
     @Test
-    void healthCheckIsOpenAndNeverTouchesTheFeed() throws Exception {
+    void healthCheckIsOpenAndPingsTheDatabase() throws Exception {
         mvc.perform(get("/api/health"))
                 .andExpect(status().isOk());
 
+        verify(jdbc).queryForObject("select 1", Integer.class);
         verifyNoInteractions(feed, auth);
+    }
+
+    // a key always means the same image, so browsers (and an expired token) can't get in the way
+    @Test
+    void photosAreOpenAndCachedForGood() throws Exception {
+        when(photos.load("abc", true)).thenReturn(Optional.of(new Image("image/jpeg", new byte[] {1, 2, 3})));
+
+        mvc.perform(get("/api/photos/abc/thumb").header("Authorization", "Bearer expired.or.garbage"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"))
+                .andExpect(content().bytes(new byte[] {1, 2, 3}));
+    }
+
+    @Test
+    void anUnknownPhotoIs404() throws Exception {
+        when(photos.load("gone", false)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/photos/gone")).andExpect(status().isNotFound());
     }
 
     @Test

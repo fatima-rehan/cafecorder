@@ -1,5 +1,6 @@
 // Illustrated top-down "photos" of drinks, used for the demo's sample visits
 // and as the placeholder when a visit has no photo yet.
+import { assetUrl } from './api.js'
 
 const STYLES = {
   flatwhite: { bg: '#7a4d2e', vessel: 'cup', drink: '#9a6541', foam: '#f3e2c8', art: 'heart' },
@@ -97,4 +98,6 @@ function guessKind(order = '') {
   return 'flatwhite'
 }
 
-export const photoFor = (visit) => visit.photoUrl || drinkArt(guessKind(visit.order))
+// thumb: the smaller version, for lists and tiles
+export const photoFor = (visit, { thumb = false } = {}) =>
+  assetUrl((thumb && visit.thumbUrl) || visit.photoUrl) || drinkArt(guessKind(visit.order))

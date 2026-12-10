@@ -29,12 +29,14 @@ public class CafeService {
     private final CafeRepository repository;
     private final UserRepository users;
     private final Geocoder geocoder;
+    private final PhotoStore photos;
 
     // constructor injection: Spring passes in the dependencies, and tests can pass in mocks
-    public CafeService(CafeRepository repository, UserRepository users, Geocoder geocoder) {
+    public CafeService(CafeRepository repository, UserRepository users, Geocoder geocoder, PhotoStore photos) {
         this.repository = repository;
         this.users = users;
         this.geocoder = geocoder;
+        this.photos = photos;
     }
 
     // neighbourhood and kind are both optional
@@ -72,6 +74,7 @@ public class CafeService {
     @Transactional
     public VisitResponse create(Long userId, VisitRequest request) {
         Cafe cafe = toEntity(userId, request);
+        applyPhoto(cafe, request, null);
         applyAddress(cafe, request, null);
         return VisitResponse.from(repository.save(cafe));
     }
@@ -84,6 +87,7 @@ public class CafeService {
         // regular <-> study deletes the old row and saves a new one with a new id.
         if (existing.isStudySpot() != request.study()) {
             Cafe replacement = toEntity(userId, request);
+            applyPhoto(replacement, request, existing.getPhotoKey());
             applyAddress(replacement, request, existing);
             repository.delete(existing);
             return VisitResponse.from(repository.save(replacement));
@@ -91,6 +95,7 @@ public class CafeService {
 
         // Same type: just change the fields. The transaction saves them on commit (dirty checking).
         applyBaseFields(existing, request);
+        applyPhoto(existing, request, existing.getPhotoKey());
         applyAddress(existing, request, existing);
         if (existing instanceof StudyCafe study) {
             applyStudyFields(study, request);
@@ -100,7 +105,11 @@ public class CafeService {
 
     @Transactional
     public void delete(Long userId, Long id) {
-        repository.delete(find(userId, id));
+        Cafe cafe = find(userId, id);
+        repository.delete(cafe);
+        if (cafe.getPhotoKey() != null) {
+            photos.delete(cafe.getPhotoKey());
+        }
     }
 
     // owner check lives in the query, so someone else's visit looks exactly like a missing one
@@ -112,7 +121,6 @@ public class CafeService {
         Cafe cafe = newCafe(r);
         // a reference (just the id), so no extra SELECT for the user
         cafe.setUser(users.getReferenceById(userId));
-        cafe.setPhotoUrl(blankToNull(r.photoUrl()));
         cafe.setShared(r.isShareable());
         cafe.setShowName(r.nameShown());
         cafe.setExtras(toExtras(r));
@@ -141,11 +149,30 @@ public class CafeService {
         cafe.setOrder(r.order().trim());
         cafe.setPrice(r.price());
         cafe.setRating(r.rating());
-        cafe.setPhotoUrl(blankToNull(r.photoUrl()));
         cafe.setShared(r.isShareable());
         cafe.setShowName(r.nameShown());
         cafe.setExtras(toExtras(r));
         cafe.setKinds(r.kindsOrEmpty());
+    }
+
+    // An upload is stored and gets a new key; the visit's own photo link sent back unchanged keeps it.
+    // Someone else's photo link is ignored, so deleting this visit can never remove their photo.
+    // The old upload goes once nothing points at it.
+    private void applyPhoto(Cafe target, VisitRequest r, String oldKey) {
+        String sent = blankToNull(r.photoUrl());
+        String key = null;
+        String url = null;
+        if (sent != null && sent.startsWith("data:")) {
+            key = photos.save(sent);
+        } else if (sent != null && sent.startsWith(PhotoStore.URL_PREFIX)) {
+            key = Objects.equals(PhotoStore.keyOf(sent), oldKey) ? oldKey : null;
+        } else {
+            url = sent;
+        }
+        target.setPhoto(key, url);
+        if (oldKey != null && !oldKey.equals(key)) {
+            photos.delete(oldKey);
+        }
     }
 
     // Coordinates picked in the app win. Otherwise only a new or changed address is geocoded;

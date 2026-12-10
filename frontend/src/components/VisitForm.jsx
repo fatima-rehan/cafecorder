@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { assetUrl } from '../api.js'
 import { money } from '../format.js'
 import { KINDS } from '../kinds.js'
 import { searchAddresses, searchCities } from '../places.js'
@@ -187,7 +188,7 @@ export default function VisitForm({ visit, neighbourhoods, onSave, onClose }) {
           ) : (
             <>
               {form.photoUrl ? (
-                <img src={form.photoUrl} alt="Your photo" />
+                <img src={assetUrl(form.photoUrl)} alt="Your photo" />
               ) : (
                 <div className="photo-empty">Add a photo of your drink or the cafe</div>
               )}

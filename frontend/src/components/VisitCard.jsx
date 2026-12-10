@@ -12,7 +12,7 @@ export default function VisitCard({ visit, onOpen, onEdit, onDelete }) {
   return (
     <article className="card">
       <button className="card-photo" onClick={() => onOpen?.(visit)} aria-label={`Open ${visit.name}`}>
-        <img src={photoFor(visit)} alt="" loading="lazy" />
+        <img src={photoFor(visit, { thumb: true })} alt="" loading="lazy" />
       </button>
 
       <div className="card-body">

@@ -5,6 +5,7 @@ import com.cafecorder.model.CafeKind;
 import com.cafecorder.model.NoiseLevel;
 import com.cafecorder.model.Seating;
 import com.cafecorder.model.StudyCafe;
+import com.cafecorder.service.PhotoStore;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,7 +37,9 @@ public record VisitResponse(
         Double latitude,
         Double longitude,
         List<CafeKind> kinds,
-        boolean showName
+        boolean showName,
+        // smaller version of photoUrl for lists
+        String thumbUrl
 ) {
     public static VisitResponse from(Cafe cafe) {
         List<ExtraItem> extras = ExtraItem.from(cafe.getExtras());
@@ -45,13 +48,15 @@ public record VisitResponse(
             return new VisitResponse(s.getId(), s.getName(), s.getNeighbourhood(), s.getVisitDate(), s.getOrder(),
                     s.getPrice(), s.getRating(), true,
                     s.getHasWifi(), s.getHasOutlets(), s.getSeating(), s.getLaptopPolicy(), s.getNoiseLevel(),
-                    s.getPhotoUrl(), s.isShared(), extras, s.getTotal(),
-                    s.getAddress(), s.getCity(), s.getLatitude(), s.getLongitude(), kinds, s.isShowName());
+                    PhotoStore.urlOf(s), s.isShared(), extras, s.getTotal(),
+                    s.getAddress(), s.getCity(), s.getLatitude(), s.getLongitude(), kinds, s.isShowName(),
+                    PhotoStore.thumbUrlOf(s));
         }
         return new VisitResponse(cafe.getId(), cafe.getName(), cafe.getNeighbourhood(), cafe.getVisitDate(),
                 cafe.getOrder(), cafe.getPrice(), cafe.getRating(), false,
-                null, null, null, null, null, cafe.getPhotoUrl(), cafe.isShared(), extras, cafe.getTotal(),
-                cafe.getAddress(), cafe.getCity(), cafe.getLatitude(), cafe.getLongitude(), kinds, cafe.isShowName());
+                null, null, null, null, null, PhotoStore.urlOf(cafe), cafe.isShared(), extras, cafe.getTotal(),
+                cafe.getAddress(), cafe.getCity(), cafe.getLatitude(), cafe.getLongitude(), kinds, cafe.isShowName(),
+                PhotoStore.thumbUrlOf(cafe));
     }
 
     // in enum order, so the JSON doesn't shuffle between requests (the entity holds a HashSet)

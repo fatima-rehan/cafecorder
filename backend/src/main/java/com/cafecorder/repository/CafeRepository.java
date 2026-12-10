@@ -84,6 +84,7 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
     // For the two queries below: kind is a CafeKind name and city a city name, either null for all.
     // A cafe counts as a kind if any of its shared visits was tagged with it, and all of its visits
     // still count toward the rating. The casts tell Postgres the parameter types when they're null.
+    // The cover is a link to the thumbnail (see PhotoStore), never the image itself.
 
     // Native SQL because JPQL has no array_agg/FILTER. Groups visits into cafes (name + neighbourhood,
     // ignoring case), ranks by average rating then visit count, and picks the best-rated photo as the cover.
@@ -94,8 +95,9 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                    min(c.city)          as "city",
                    avg(c.rating)        as "averageRating",
                    count(*)             as "visits",
-                   (array_agg(c.photo_url order by c.rating desc, c.visit_date desc)
-                      filter (where c.photo_url is not null))[1] as "coverPhoto"
+                   (array_agg(coalesce('/api/photos/' || c.photo_key || '/thumb', c.photo_url)
+                              order by c.rating desc, c.visit_date desc)
+                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto"
             from cafe_visits c
             where c.shared = true and c.rating > 0
               and (cast(:city as varchar) is null or lower(trim(c.city)) = lower(trim(cast(:city as varchar))))
@@ -127,8 +129,9 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                    avg(c.longitude)                          as "longitude",
                    count(*)                                  as "visits",
                    avg(c.rating) filter (where c.rating > 0) as "averageRating",
-                   (array_agg(c.photo_url order by c.rating desc, c.visit_date desc)
-                      filter (where c.photo_url is not null))[1] as "coverPhoto"
+                   (array_agg(coalesce('/api/photos/' || c.photo_key || '/thumb', c.photo_url)
+                              order by c.rating desc, c.visit_date desc)
+                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto"
             from cafe_visits c
             where c.shared = true and c.latitude is not null and c.longitude is not null
               and (cast(:city as varchar) is null or lower(trim(c.city)) = lower(trim(cast(:city as varchar))))

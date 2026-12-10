@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { assetUrl } from '../api.js'
 import { photoFor } from '../drinkArt.js'
 import { formatDate } from '../format.js'
 
@@ -33,7 +34,7 @@ function el(tag, className, text) {
 function popupFor(cafe, onOpenVisit) {
   const box = el('div', 'map-popup')
   const img = el('img')
-  img.src = cafe.coverPhoto || photoFor({ order: cafe.name })
+  img.src = assetUrl(cafe.coverPhoto) || photoFor({ order: cafe.name })
   img.alt = ''
   box.append(img, el('strong', null, cafe.name))
   const where = [cafe.address, cafe.city].filter(Boolean).join(', ')

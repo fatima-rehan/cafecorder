@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api.js'
+import { api, assetUrl } from '../api.js'
 import { photoFor } from '../drinkArt.js'
 import { formatPlace } from '../format.js'
 import { KINDS, kindLabel } from '../kinds.js'
@@ -177,7 +177,7 @@ export default function Explore({ signedIn, onSignUp }) {
             {topCafes.map((c, i) => (
               <li key={`${c.name}|${c.neighbourhood}`} className="leader">
                 <span className="leader-rank" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
-                <img className="leader-photo" src={c.coverPhoto || photoFor({ order: '' })} alt="" loading="lazy" />
+                <img className="leader-photo" src={assetUrl(c.coverPhoto) || photoFor({ order: '' })} alt="" loading="lazy" />
                 <div className="leader-text">
                   <h3>{c.name}</h3>
                   <p className="muted">{formatPlace(c)}</p>

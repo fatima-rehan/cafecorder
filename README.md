@@ -56,6 +56,7 @@ controller  ->  service  ->  repository
 | GET | `/api/feed/photos` | Public feed (`?sort=RECENT\|TOP`) |
 | GET | `/api/feed/top-cafes` | Top cafes (`?sort=TOP\|RECENT`) |
 | GET | `/api/feed/map` | Shared cafes with coordinates, for the map |
+| GET | `/api/photos/{key}` | An uploaded photo (`/thumb` for the smaller version), cached by browsers for a year |
 | GET | `/api/health` | Returns `ok`, for uptime checks |
 
 ## Running locally

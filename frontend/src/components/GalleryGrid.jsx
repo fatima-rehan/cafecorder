@@ -6,7 +6,7 @@ export default function GalleryGrid({ visits, onOpen, showAuthor = false }) {
     <section className="gallery">
       {visits.map((v) => (
         <button key={v.id} className="tile" onClick={() => onOpen?.(v)}>
-          <img src={photoFor(v)} alt={`${v.order} at ${v.name}`} loading="lazy" />
+          <img src={photoFor(v, { thumb: true })} alt={`${v.order} at ${v.name}`} loading="lazy" />
           <span className="tile-tags">
             {v.studySpot && <span className="tile-tag">Study</span>}
             {v.shared === false && <span className="tile-tag tile-tag-private">Private</span>}

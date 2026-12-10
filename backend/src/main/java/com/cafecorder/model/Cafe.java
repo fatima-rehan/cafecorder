@@ -54,9 +54,12 @@ public class Cafe {
     @JoinColumn(name = "user_id")
     private AppUser user;
 
-    // an https:// image link, or a small uploaded photo stored as a data URL
+    // an https:// image link someone pasted; uploads are in visit_photos instead, under photoKey
     @Column(name = "photo_url", columnDefinition = "text")
     private String photoUrl;
+
+    @Column(name = "photo_key", length = 32)
+    private String photoKey;
 
     // optional street address and city; latitude/longitude are null until it's found on the map
     @Column(length = 200)
@@ -120,6 +123,7 @@ public class Cafe {
     public int getRating() { return rating; }
     public AppUser getUser() { return user; }
     public String getPhotoUrl() { return photoUrl; }
+    public String getPhotoKey() { return photoKey; }
     public boolean isShared() { return shared; }
     public boolean isShowName() { return showName; }
     public List<Extra> getExtras() { return extras; }
@@ -141,7 +145,11 @@ public class Cafe {
     public void setPrice(BigDecimal price) { this.price = price; }
     public void setRating(int rating) { this.rating = rating; }
     public void setUser(AppUser user) { this.user = user; }
-    public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    // one or the other (or neither): an upload's key, or an outside link
+    public void setPhoto(String photoKey, String photoUrl) {
+        this.photoKey = photoKey;
+        this.photoUrl = photoKey == null ? photoUrl : null;
+    }
     public void setShared(boolean shared) { this.shared = shared; }
     public void setShowName(boolean showName) { this.showName = showName; }
 

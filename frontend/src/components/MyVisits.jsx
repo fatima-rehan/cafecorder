@@ -33,7 +33,7 @@ function pinsFor(visits) {
       coverPhoto: null, visitList: [],
     }
     cafe.visitList.push(v)
-    cafe.coverPhoto ??= v.photoUrl ?? null
+    cafe.coverPhoto ??= v.thumbUrl ?? null
     cafes.set(key, cafe)
   }
   return [...cafes.values()].map((c) => {

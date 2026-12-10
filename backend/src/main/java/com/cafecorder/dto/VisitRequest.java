@@ -30,10 +30,11 @@ public record VisitRequest(
         Seating seating,
         @Size(max = 100) String laptopPolicy,
         NoiseLevel noiseLevel,
-        // only https links or jpeg/png/webp uploads, so nothing like "javascript:..." ends up in an <img src>.
+        // only https links, jpeg/png/webp uploads, or the visit's own /api/photos/... link sent back
+        // unchanged, so nothing like "javascript:..." ends up in an <img src>.
         // ~3 MB cap; the frontend resizes uploads to 1200px JPEG, which is usually well under that.
         @Size(max = 3_000_000, message = "photo is too large")
-        @Pattern(regexp = "^(https://|data:image/(jpeg|png|webp);base64,).*",
+        @Pattern(regexp = "^(https://|data:image/(jpeg|png|webp);base64,|/api/photos/).*",
                 message = "must be an https:// image link or a JPEG, PNG or WebP upload")
         String photoUrl,
         // null counts as true, so visits are shared unless you opt out

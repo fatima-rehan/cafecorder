@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -51,13 +52,14 @@ public class SecurityConfig {
         this.allowedOrigins = allowedOrigins;
     }
 
-    private static final RequestMatcher PUBLIC_FEED =
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/feed/**");
+    private static final RequestMatcher PUBLIC_FEED = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/feed/**"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/photos/**"));
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // The feed is public, so don't even read a token there: an expired one left in someone's
-        // browser would otherwise turn browsing Explore into a 401.
+        // The feed and its photos are public, so don't even read a token there: an expired one left in
+        // someone's browser would otherwise turn browsing Explore into a 401.
         DefaultBearerTokenResolver bearer = new DefaultBearerTokenResolver();
         BearerTokenResolver skipOnPublicFeed = request -> PUBLIC_FEED.matches(request) ? null : bearer.resolve(request);
 

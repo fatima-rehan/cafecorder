@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080') + '/api'
+const ORIGIN = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+const BASE = ORIGIN + '/api'
 const TOKEN_KEY = 'cafecorder-token'
 
 // The login token lives in memory, with a copy in localStorage so a refresh keeps you signed in.
@@ -21,6 +22,9 @@ export function setToken(next) {
 }
 
 export const hasToken = () => Boolean(token)
+
+// uploaded photos come back as "/api/photos/..." links on the backend; outside links and data: URLs pass through
+export const assetUrl = (url) => (url?.startsWith('/api/') ? ORIGIN + url : url)
 
 // App registers this: a 401 on a request that carried a token means it expired or the account is gone
 let onUnauthorized = () => {}

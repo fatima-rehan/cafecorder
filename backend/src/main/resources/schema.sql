@@ -60,6 +60,17 @@ CREATE TABLE IF NOT EXISTS visit_kinds (
     PRIMARY KEY (visit_id, kind)
 );
 
+-- Uploaded photos (see PhotoStore). Kept out of cafe_visits so listing visits never loads the images.
+-- photo_key is random and never reused, which lets browsers cache each image for good.
+CREATE TABLE IF NOT EXISTS visit_photos (
+    photo_key    VARCHAR(32) PRIMARY KEY,
+    content_type VARCHAR(20) NOT NULL,
+    image        BYTEA       NOT NULL,
+    thumb_type   VARCHAR(20) NOT NULL,
+    thumb        BYTEA       NOT NULL
+);
+ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS photo_key VARCHAR(32);
+
 -- Row level security with no policies: Supabase's public Data API (anon/authenticated roles) can't
 -- read or write these tables. The backend connects as the table owner, which RLS doesn't apply to.
 -- Any new table needs a line here too.
@@ -67,3 +78,4 @@ ALTER TABLE app_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cafe_visits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visit_extras ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visit_kinds ENABLE ROW LEVEL SECURITY;
+ALTER TABLE visit_photos ENABLE ROW LEVEL SECURITY;

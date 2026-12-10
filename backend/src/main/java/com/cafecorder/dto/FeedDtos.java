@@ -4,6 +4,7 @@ import com.cafecorder.model.Cafe;
 import com.cafecorder.model.CafeKind;
 import com.cafecorder.repository.CafeRepository.MapCafeView;
 import com.cafecorder.repository.CafeRepository.TopCafeView;
+import com.cafecorder.service.PhotoStore;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,14 +21,14 @@ public final class FeedDtos {
     public record FeedItem(Long id, String name, String neighbourhood, LocalDate visitDate, String order,
                            BigDecimal price, List<ExtraItem> extras, BigDecimal total,
                            int rating, String photoUrl, boolean studySpot, String author, String address, String city,
-                           List<CafeKind> kinds) {
+                           List<CafeKind> kinds, String thumbUrl) {
         public static FeedItem from(Cafe c) {
             String author = !c.isShowName() ? null
                     : c.getUser() != null ? c.getUser().getDisplayName() : "A CafeCorder user";
             return new FeedItem(c.getId(), c.getName(), c.getNeighbourhood(), c.getVisitDate(), c.getOrder(),
                     c.getPrice(), ExtraItem.from(c.getExtras()), c.getTotal(),
-                    c.getRating(), c.getPhotoUrl(), c.isStudySpot(), author, c.getAddress(), c.getCity(),
-                    VisitResponse.sortedKinds(c));
+                    c.getRating(), PhotoStore.urlOf(c), c.isStudySpot(), author, c.getAddress(), c.getCity(),
+                    VisitResponse.sortedKinds(c), PhotoStore.thumbUrlOf(c));
         }
     }
 
