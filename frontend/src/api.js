@@ -82,7 +82,22 @@ export const api = {
     map: (kind, city) => request(`/feed/map?${query({ kind, city })}`, { open: true }),
     cities: () => request('/feed/cities', { open: true }),
   },
+  // counts come with the feed; these are just what you've liked
+  likes: {
+    mine: () => request('/likes'),
+    like: (visitId) => request(`/likes/${visitId}`, { method: 'PUT' }),
+    unlike: (visitId) => request(`/likes/${visitId}`, { method: 'DELETE' }),
+  },
+  // the "want to go" list
+  saved: {
+    list: () => request('/saved'),
+    add: (visitId) => request('/saved', { method: 'POST', body: { visitId } }),
+    remove: (id) => request(`/saved/${id}`, { method: 'DELETE' }),
+  },
 }
+
+// same cafe = same name + neighbourhood, ignoring case (as on the backend)
+export const cafeKey = ({ name, neighbourhood }) => `${name.toLowerCase()}|${neighbourhood.toLowerCase()}`
 
 // query string without the empty filters, so "All" sends no kind at all
 function query(params) {

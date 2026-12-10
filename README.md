@@ -14,6 +14,7 @@ Visit @ https://cafecorder.vercel.app/
 - **Explore:** a public feed of shared visits, a leaderboard of the top-rated cafes, and a map of shared cafes with your location.
 - **Types:** tag a visit as Coffee, Matcha, Tea house or Yemeni (or several) and filter Explore and your own logbook by type.
 - **Map:** add an address and the cafe gets pinned, on the public map and on your own map in My visits (private visits included, only you see those). Addresses are geocoded once with OpenStreetMap's Nominatim and the map uses Leaflet with OpenStreetMap tiles.
+- **Likes and Want to go:** like shared posts and top cafes (everyone sees the like counts), and bookmark cafes to a Want to go list. Logging a visit from that list fills in the cafe for you.
 - **Accounts:** sign up and log in. Every visit is private to its owner unless shared, and a shared visit can leave your name off.
 
 ## Tech stack
@@ -56,6 +57,12 @@ controller  ->  service  ->  repository
 | GET | `/api/feed/photos` | Public feed (`?sort=RECENT\|TOP`) |
 | GET | `/api/feed/top-cafes` | Top cafes (`?sort=TOP\|RECENT`) |
 | GET | `/api/feed/map` | Shared cafes with coordinates, for the map |
+| GET | `/api/likes` | Ids of the posts I've liked |
+| PUT | `/api/likes/{visitId}` | Like a shared post |
+| DELETE | `/api/likes/{visitId}` | Unlike a post |
+| GET | `/api/saved` | My Want to go list |
+| POST | `/api/saved` | Save a cafe from a shared post (`{visitId}`) |
+| DELETE | `/api/saved/{id}` | Remove a saved cafe |
 | GET | `/api/photos/{key}` | An uploaded photo (`/thumb` for the smaller version), cached by browsers for a year |
 | GET | `/api/health` | Returns `ok`, for uptime checks |
 

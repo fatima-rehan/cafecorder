@@ -15,10 +15,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -29,6 +31,9 @@ class FeedServiceTest {
 
     @Mock
     private CafeRepository repository;
+
+    @Mock
+    private LikeService likes;
 
     @InjectMocks
     private FeedService feed;
@@ -101,6 +106,21 @@ class FeedServiceTest {
         List<FeedItem> items = feed.photos(FeedSort.RECENT, null, null, 0);
 
         assertThat(items).singleElement().extracting(FeedItem::author).isEqualTo("A CafeCorder user");
+    }
+
+    @Test
+    void eachPostCarriesItsLikeCountFetchedInOneGo() {
+        Cafe liked = new Cafe("Sam James", "Harbord", LocalDate.of(2026, 9, 1), "Cortado", BigDecimal.TEN, 4);
+        Cafe notLiked = new Cafe("Pilot", "Leslieville", LocalDate.of(2026, 9, 2), "Latte", BigDecimal.TEN, 3);
+        ReflectionTestUtils.setField(liked, "id", 5L);
+        ReflectionTestUtils.setField(notLiked, "id", 6L);
+        when(repository.findBySharedTrue(any())).thenReturn(List.of(liked, notLiked));
+        when(likes.counts(List.of(5L, 6L))).thenReturn(Map.of(5L, 3L));
+
+        List<FeedItem> items = feed.photos(FeedSort.RECENT, null, null, 0);
+
+        assertThat(items).extracting(FeedItem::likes).containsExactly(3L, 0L);
+        verify(likes, times(1)).counts(any());
     }
 
     @Test

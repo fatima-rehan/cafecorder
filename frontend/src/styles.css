@@ -185,6 +185,7 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 .segmented button { border: 0; background: none; padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer; color: var(--muted); white-space: nowrap; }
 .segmented button.active { background: var(--paper); color: var(--espresso); box-shadow: 0 1px 3px rgba(43, 26, 18, 0.12); }
 .banner { background: #f7e3dc; color: var(--danger); padding: 0.8rem 1rem; border-radius: 10px; }
+.notice { background: #e9efe0; color: #3f5a2a; padding: 0.8rem 1rem; border-radius: 10px; }
 .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
@@ -366,6 +367,7 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 .btn-block { width: 100%; padding-block: 0.75rem; }
 .btn-outline { background: transparent; border: 1.5px solid var(--line); color: var(--espresso); }
 .btn-outline:hover { background: var(--paper); border-color: #d8c8b4; }
+.btn-outline.on { background: var(--espresso); border-color: var(--espresso); color: var(--paper); }
 .load-more { display: flex; justify-content: center; margin-top: 1.5rem; }
 .hint { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
 .byline { font-size: 0.85rem; }
@@ -496,7 +498,7 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 }
 .leader {
   display: grid;
-  grid-template-columns: auto 88px 1fr;
+  grid-template-columns: auto 88px 1fr auto;
   align-items: center;
   gap: 0.9rem;
   background: var(--paper);
@@ -518,6 +520,35 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
 .leader-text { min-width: 0; }
 .leader-text h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
 .leader-score { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.85rem; }
+
+.tile-likes {
+  position: absolute; top: 0.6rem; right: 0.6rem;
+  background: rgba(255, 250, 242, 0.9); color: var(--roast);
+  font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.15rem 0.55rem;
+}
+/* heart above bookmark at the side of a top cafe */
+.leader-actions { display: flex; flex-direction: column; gap: 0.15rem; }
+.icon-toggle {
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.icon-toggle:hover { background: var(--cream); color: var(--espresso); }
+.icon-toggle.on { color: var(--roast); }
+.btn svg { vertical-align: -0.2em; margin-right: 0.35rem; }
+.social-actions { flex-wrap: wrap; }
+.like-count { margin-right: auto; font-size: 0.9rem; }
+
+.saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.saved-cafe {
+  display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: 0.9rem;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem 1rem 0.7rem 0.7rem;
+}
+.saved-cafe img { width: 88px; height: 88px; border-radius: 10px; object-fit: cover; }
+.saved-text { min-width: 0; }
+.saved-text h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+.saved-address { font-size: 0.85rem; margin-top: 0.15rem; }
+.saved-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.notice + .saved-list, .banner + .saved-list { margin-top: 0.9rem; }
 
 .tile-tags { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.3rem; }
 .tile-tags .tile-tag { position: static; }
@@ -637,7 +668,11 @@ select:focus, input:focus { outline: 2px solid var(--crema); outline-offset: 1px
   .topbar-actions .btn { padding: 0.5rem 0.9rem; }
   .show-narrow { display: inline; }
   .leaderboard { grid-template-columns: 1fr; }
-  .leader { grid-template-columns: auto 72px 1fr; gap: 0.7rem; }
+  .leader { grid-template-columns: auto 72px 1fr auto; gap: 0.7rem; }
+  .saved-cafe { grid-template-columns: 72px 1fr; }
+  .saved-cafe img { width: 72px; height: 72px; }
+  .saved-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .saved-actions .btn { flex: 1; }
   .leader-photo { width: 72px; height: 72px; }
   .gallery { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
   .tile-caption { padding: 1.6rem 0.6rem 0.55rem; font-size: 0.72rem; }

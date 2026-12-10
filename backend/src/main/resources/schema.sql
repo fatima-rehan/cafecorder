@@ -71,6 +71,32 @@ CREATE TABLE IF NOT EXISTS visit_photos (
 );
 ALTER TABLE cafe_visits ADD COLUMN IF NOT EXISTS photo_key VARCHAR(32);
 
+-- Likes on shared visits: one per person per visit.
+CREATE TABLE IF NOT EXISTS visit_likes (
+    user_id    BIGINT      NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    visit_id   BIGINT      NOT NULL REFERENCES cafe_visits (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, visit_id)
+);
+CREATE INDEX IF NOT EXISTS idx_visit_likes_visit ON visit_likes (visit_id);
+
+-- Someone's "want to go" list, saved from the feed. The cafe's details are copied, so it stays on the
+-- list even if the post it came from is deleted (source_visit_id then becomes null and it loses its photo).
+CREATE TABLE IF NOT EXISTS saved_cafes (
+    id              BIGSERIAL        PRIMARY KEY,
+    user_id         BIGINT           NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    name            VARCHAR(120)     NOT NULL,
+    neighbourhood   VARCHAR(120)     NOT NULL,
+    city            VARCHAR(120),
+    address         VARCHAR(200),
+    latitude        DOUBLE PRECISION,
+    longitude       DOUBLE PRECISION,
+    source_visit_id BIGINT           REFERENCES cafe_visits (id) ON DELETE SET NULL,
+    saved_at        TIMESTAMPTZ      NOT NULL DEFAULT now()
+);
+-- same cafe = same name + neighbourhood, ignoring case, like everywhere else
+CREATE UNIQUE INDEX IF NOT EXISTS uq_saved_cafes ON saved_cafes (user_id, lower(name), lower(neighbourhood));
+
 -- Row level security with no policies: Supabase's public Data API (anon/authenticated roles) can't
 -- read or write these tables. The backend connects as the table owner, which RLS doesn't apply to.
 -- Any new table needs a line here too.
@@ -79,3 +105,5 @@ ALTER TABLE cafe_visits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visit_extras ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visit_kinds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visit_photos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE visit_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE saved_cafes ENABLE ROW LEVEL SECURITY;

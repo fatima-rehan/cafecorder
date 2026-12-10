@@ -21,14 +21,14 @@ public final class FeedDtos {
     public record FeedItem(Long id, String name, String neighbourhood, LocalDate visitDate, String order,
                            BigDecimal price, List<ExtraItem> extras, BigDecimal total,
                            int rating, String photoUrl, boolean studySpot, String author, String address, String city,
-                           List<CafeKind> kinds, String thumbUrl) {
-        public static FeedItem from(Cafe c) {
+                           List<CafeKind> kinds, String thumbUrl, long likes) {
+        public static FeedItem from(Cafe c, long likes) {
             String author = !c.isShowName() ? null
                     : c.getUser() != null ? c.getUser().getDisplayName() : "A CafeCorder user";
             return new FeedItem(c.getId(), c.getName(), c.getNeighbourhood(), c.getVisitDate(), c.getOrder(),
                     c.getPrice(), ExtraItem.from(c.getExtras()), c.getTotal(),
                     c.getRating(), PhotoStore.urlOf(c), c.isStudySpot(), author, c.getAddress(), c.getCity(),
-                    VisitResponse.sortedKinds(c), PhotoStore.thumbUrlOf(c));
+                    VisitResponse.sortedKinds(c), PhotoStore.thumbUrlOf(c), likes);
         }
     }
 
@@ -46,11 +46,11 @@ public final class FeedDtos {
 
     // city is null when none of the visits had one
     public record TopCafe(String name, String neighbourhood, String city, double averageRating, long visits,
-                          String coverPhoto) {
+                          String coverPhoto, Long visitId) {
         public static TopCafe from(TopCafeView v) {
             return new TopCafe(v.getName(), v.getNeighbourhood(), v.getCity(),
                     v.getAverageRating().setScale(1, RoundingMode.HALF_UP).doubleValue(),
-                    v.getVisits(), v.getCoverPhoto());
+                    v.getVisits(), v.getCoverPhoto(), v.getVisitId());
         }
     }
 }

@@ -36,6 +36,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -67,13 +68,14 @@ class PublicEndpointsTest {
         when(feed.photos(FeedSort.TOP, null, null, 0)).thenReturn(List.of(new FeedItem(3L, "18Feet", "Queen West",
                 LocalDate.of(2026, 9, 26), "Dalgona matcha", new BigDecimal("6.50"), List.of(),
                 new BigDecimal("6.50"), 5, "/api/photos/abc", true, "Fatima", null, null, List.of(CafeKind.MATCHA),
-                "/api/photos/abc/thumb")));
+                "/api/photos/abc/thumb", 4)));
 
         mvc.perform(get("/api/feed/photos").param("sort", "TOP"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].author").value("Fatima"))
                 .andExpect(jsonPath("$[0].price").value(6.50))
                 .andExpect(jsonPath("$[0].thumbUrl").value("/api/photos/abc/thumb"))
+                .andExpect(jsonPath("$[0].likes").value(4))
                 .andExpect(jsonPath("$[0].email").doesNotExist());
     }
 
@@ -143,7 +145,7 @@ class PublicEndpointsTest {
     @Test
     void topCafesAreOpenToEveryone() throws Exception {
         when(feed.topCafes(FeedSort.RECENT, null, null))
-                .thenReturn(List.of(new TopCafe("18Feet", "Queen West", "Toronto", 4.8, 5, null)));
+                .thenReturn(List.of(new TopCafe("18Feet", "Queen West", "Toronto", 4.8, 5, null, 3L)));
 
         mvc.perform(get("/api/feed/top-cafes").param("sort", "RECENT"))
                 .andExpect(status().isOk())
@@ -223,6 +225,16 @@ class PublicEndpointsTest {
     @Test
     void meNeedsAToken() throws Exception {
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+    }
+
+    // like counts are public with the feed, but liking and the want-to-go list need an account
+    @Test
+    void likingAndSavingNeedAToken() throws Exception {
+        mvc.perform(put("/api/likes/3")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/likes")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/saved")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/saved").contentType(MediaType.APPLICATION_JSON).content("{\"visitId\":3}"))
+                .andExpect(status().isUnauthorized());
     }
 
     // the browser asks first (preflight) before sending a cross-origin request with a token

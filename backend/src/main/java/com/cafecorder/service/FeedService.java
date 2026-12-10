@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.springframework.data.domain.Sort.Direction.DESC;
 
@@ -27,9 +28,11 @@ public class FeedService {
     static final int MAP_PINS = 500;
 
     private final CafeRepository repository;
+    private final LikeService likes;
 
-    public FeedService(CafeRepository repository) {
+    public FeedService(CafeRepository repository, LikeService likes) {
         this.repository = repository;
+        this.likes = likes;
     }
 
     // page 0 is the newest (or best) 30; the frontend asks for the next page with "Load more"
@@ -50,7 +53,8 @@ public class FeedService {
                     ? repository.findBySharedTrueAndCityIgnoreCase(place, request)
                     : repository.findBySharedTrueAndCityIgnoreCaseAndKindsContaining(place, kind, request);
         }
-        return visits.stream().map(FeedItem::from).toList();
+        Map<Long, Long> likes = this.likes.counts(visits.stream().map(Cafe::getId).toList());
+        return visits.stream().map(c -> FeedItem.from(c, likes.getOrDefault(c.getId(), 0L))).toList();
     }
 
     public List<TopCafe> topCafes(FeedSort sort, CafeKind kind, String city) {

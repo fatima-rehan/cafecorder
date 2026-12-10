@@ -79,15 +79,16 @@ function toPayload(form) {
 }
 
 // visit = null for a new visit, or the visit being edited
-export default function VisitForm({ visit, neighbourhoods, onSave, onClose }) {
-  const [form, setForm] = useState(visit ? fromVisit(visit) : EMPTY)
+// draft = fields to start a new visit with, like a cafe from the "want to go" list
+export default function VisitForm({ visit, draft, neighbourhoods, onSave, onClose }) {
+  const [form, setForm] = useState(visit ? fromVisit(visit) : { ...EMPTY, ...draft })
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [adjusting, setAdjusting] = useState(null) // photo being positioned, before it's saved to the form
-  // where address suggestions are centred: the picked city, or the visit's own pin when editing
+  // where address suggestions are centred: the picked city, or the starting pin (when editing or from a draft)
   const [cityCenter, setCityCenter] = useState(
-    visit?.latitude != null ? { latitude: visit.latitude, longitude: visit.longitude } : null,
+    form.latitude != null ? { latitude: form.latitude, longitude: form.longitude } : null,
   )
 
   useEffect(() => {

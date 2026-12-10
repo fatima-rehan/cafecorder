@@ -4,11 +4,12 @@ import AuthPage from './components/AuthPage.jsx'
 import Explore from './components/Explore.jsx'
 import Landing from './components/Landing.jsx'
 import MyVisits from './components/MyVisits.jsx'
+import WantToGo from './components/WantToGo.jsx'
 
-// No router library: three screens and two tabs are just state
+// No router library: three screens and three tabs are just state
 export default function App() {
   const [screen, setScreen] = useState('landing') // 'landing' | 'auth' | 'app'
-  const [tab, setTab] = useState('explore') // 'explore' | 'mine'
+  const [tab, setTab] = useState('explore') // 'explore' | 'mine' | 'saved'
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(hasToken()) // checking a saved token on load
   const [menuOpen, setMenuOpen] = useState(false)
@@ -62,7 +63,7 @@ export default function App() {
   }
 
   function openTab(next) {
-    if (next === 'mine' && !user) {
+    if (next !== 'explore' && !user) {
       showAuth()
       return
     }
@@ -87,6 +88,7 @@ export default function App() {
   }
 
   const showMine = tab === 'mine' && user
+  const showSaved = tab === 'saved' && user
 
   return (
     <div className="app">
@@ -97,8 +99,9 @@ export default function App() {
         </button>
 
         <nav className="tabs" aria-label="Sections">
-          <button className={!showMine ? 'active' : ''} onClick={() => openTab('explore')}>Explore</button>
+          <button className={!showMine && !showSaved ? 'active' : ''} onClick={() => openTab('explore')}>Explore</button>
           <button className={showMine ? 'active' : ''} onClick={() => openTab('mine')}>My visits</button>
+          <button className={showSaved ? 'active' : ''} onClick={() => openTab('saved')}>Want to go</button>
         </nav>
 
         <div className="topbar-actions">
@@ -139,6 +142,8 @@ export default function App() {
       <main className="content" onClick={() => menuOpen && setMenuOpen(false)}>
         {showMine ? (
           <MyVisits user={user} composing={composing} onComposeDone={composeDone} />
+        ) : showSaved ? (
+          <WantToGo onExplore={() => setTab('explore')} />
         ) : (
           <Explore signedIn={Boolean(user)} onSignUp={() => showAuth('signup')} />
         )}

@@ -57,6 +57,9 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
 
     // ---- public feed ----
 
+    // any shared visit, for saving its cafe to a "want to go" list
+    Optional<Cafe> findByIdAndSharedTrue(Long id);
+
     // N+1 problem: the feed shows each author's name, and user is LAZY, so without this
     // 30 visits = 1 query + 30 more for the users. The entity graph joins users into the same query.
     @EntityGraph(attributePaths = "user")
@@ -97,7 +100,8 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
                    count(*)             as "visits",
                    (array_agg(coalesce('/api/photos/' || c.photo_key || '/thumb', c.photo_url)
                               order by c.rating desc, c.visit_date desc)
-                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto"
+                      filter (where c.photo_key is not null or c.photo_url like 'https://%'))[1] as "coverPhoto",
+                   (array_agg(c.id order by c.rating desc, c.visit_date desc))[1] as "visitId"
             from cafe_visits c
             where c.shared = true and c.rating > 0
               and (cast(:city as varchar) is null or lower(trim(c.city)) = lower(trim(cast(:city as varchar))))
@@ -118,6 +122,8 @@ public interface CafeRepository extends JpaRepository<Cafe, Long> {
         BigDecimal getAverageRating();
         Long getVisits();
         String getCoverPhoto();
+        // its best-rated visit, so the cafe can be saved to a "want to go" list
+        Long getVisitId();
     }
 
     // Map pins: shared visits that have coordinates, one row per cafe (name + address, ignoring case)

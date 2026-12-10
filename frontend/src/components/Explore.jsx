@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, assetUrl } from '../api.js'
+import { api, assetUrl, cafeKey } from '../api.js'
 import { photoFor } from '../drinkArt.js'
 import { formatPlace } from '../format.js'
 import { KINDS, kindLabel } from '../kinds.js'
 import CafeMap from './CafeMap.jsx'
 import GalleryGrid from './GalleryGrid.jsx'
+import { BookmarkIcon, HeartIcon } from './Icons.jsx'
 import Rating from './Rating.jsx'
 import VisitDetail from './VisitDetail.jsx'
 
@@ -118,6 +119,56 @@ export default function Explore({ signedIn, onSignUp }) {
     }
   }, [tab, kind, city, filters])
 
+  // what you've liked and saved, for filled hearts and "✓ Want to go"
+  const [liked, setLiked] = useState(() => new Set())
+  const [saved, setSaved] = useState([])
+  useEffect(() => {
+    if (!signedIn) return
+    api.likes.mine().then((ids) => setLiked(new Set(ids))).catch(() => {})
+    api.saved.list().then(setSaved).catch(() => {})
+  }, [signedIn])
+  const savedEntry = (cafe) => saved.find((s) => cafeKey(s) === cafeKey(cafe))
+
+  // shown straight away, put back if the request fails
+  async function toggleLike(visit) {
+    if (!signedIn) return onSignUp()
+    const wasLiked = liked.has(visit.id)
+    const change = (on) => {
+      setLiked((ids) => {
+        const next = new Set(ids)
+        if (on) next.add(visit.id)
+        else next.delete(visit.id)
+        return next
+      })
+      const bump = (v) => (v.id === visit.id ? { ...v, likes: (v.likes ?? 0) + (on ? 1 : -1) } : v)
+      setPhotos((list) => list?.map(bump))
+      setViewing((v) => v && bump(v))
+    }
+    change(!wasLiked)
+    try {
+      await (wasLiked ? api.likes.unlike(visit.id) : api.likes.like(visit.id))
+    } catch (err) {
+      change(wasLiked)
+      if (err.status !== 401) setError("Couldn't save that like. Try again.")
+    }
+  }
+
+  async function toggleSave(visitId, cafe) {
+    if (!signedIn) return onSignUp()
+    const entry = savedEntry(cafe)
+    try {
+      if (entry) {
+        await api.saved.remove(entry.id)
+        setSaved((list) => list.filter((s) => s.id !== entry.id))
+      } else {
+        const added = await api.saved.add(visitId)
+        setSaved((list) => [added, ...list.filter((s) => s.id !== added.id)])
+      }
+    } catch (err) {
+      if (err.status !== 401) setError("Couldn't update your Want to go list. Try again.")
+    }
+  }
+
   return (
     <>
       <header className="page-head">
@@ -127,7 +178,7 @@ export default function Explore({ signedIn, onSignUp }) {
 
       {!signedIn && (
         <div className="cta">
-          <p><strong>Keep your own cafe logbook.</strong> Track every visit, spend and study spot. Share only what you want.</p>
+          <p><strong>Keep your own cafe logbook.</strong></p>
           <button className="btn btn-primary" onClick={onSignUp}>Sign up free</button>
         </div>
       )}
@@ -188,6 +239,28 @@ export default function Explore({ signedIn, onSignUp }) {
                     </span>
                   </div>
                 </div>
+                {c.visitId != null && (
+                  <div className="leader-actions">
+                    <button
+                      className={`icon-toggle${liked.has(c.visitId) ? ' on' : ''}`}
+                      aria-pressed={liked.has(c.visitId)}
+                      aria-label={`Like ${c.name}`}
+                      title={liked.has(c.visitId) ? 'Liked' : 'Like'}
+                      onClick={() => toggleLike({ id: c.visitId })}
+                    >
+                      <HeartIcon filled={liked.has(c.visitId)} />
+                    </button>
+                    <button
+                      className={`icon-toggle${savedEntry(c) ? ' on' : ''}`}
+                      aria-pressed={Boolean(savedEntry(c))}
+                      aria-label={`Save ${c.name} to Want to go`}
+                      title={savedEntry(c) ? 'On your Want to go list' : 'Save to Want to go'}
+                      onClick={() => toggleSave(c.visitId, c)}
+                    >
+                      <BookmarkIcon filled={Boolean(savedEntry(c))} />
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -222,7 +295,18 @@ export default function Explore({ signedIn, onSignUp }) {
         </>
       )}
 
-      {viewing && <VisitDetail visit={viewing} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <VisitDetail
+          visit={viewing}
+          social={{
+            liked: liked.has(viewing.id),
+            saved: Boolean(savedEntry(viewing)),
+            onLike: () => toggleLike(viewing),
+            onSave: () => toggleSave(viewing.id, viewing),
+          }}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </>
   )
 }
